@@ -62,6 +62,10 @@ export default function SettingsModal({
   const [customInput, setCustomInput] = useState(getPanicUrl);
   const [savedNotice, setSavedNotice] = useState(false);
   const closeRef = useRef(null);
+  const sheetRef = useRef(null);
+  const noticeTimer = useRef(0);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (isOpen) {
@@ -72,12 +76,39 @@ export default function SettingsModal({
     }
   }, [isOpen]);
 
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
+
+  const flashSaved = () => {
+    setSavedNotice(true);
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setSavedNotice(false), 2000);
+  };
+
+  // Runs once per open: a re-run from a changing `onClose` would steal focus
+  // out of the custom-URL field mid-typing.
   useEffect(() => {
     if (!isOpen) return undefined;
+    const sheet = sheetRef.current;
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        onCloseRef.current?.();
+        return;
+      }
+      if (e.key !== "Tab" || !sheet) return;
+      // Keep Tab inside the sheet; the page behind it is inert.
+      const focusable = sheet.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -88,7 +119,7 @@ export default function SettingsModal({
       window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -97,8 +128,7 @@ export default function SettingsModal({
       localStorage.setItem(PANIC_STORAGE_KEY, url);
       setCurrentPanic(url);
       setCustomInput(url);
-      setSavedNotice(true);
-      setTimeout(() => setSavedNotice(false), 2000);
+      flashSaved();
     } catch {}
   };
 
@@ -113,8 +143,7 @@ export default function SettingsModal({
       localStorage.setItem(PANIC_STORAGE_KEY, url);
       setCurrentPanic(url);
       setCustomInput(url);
-      setSavedNotice(true);
-      setTimeout(() => setSavedNotice(false), 2000);
+      flashSaved();
     } catch {}
   };
 
@@ -126,6 +155,7 @@ export default function SettingsModal({
       }}
     >
       <aside
+        ref={sheetRef}
         className="settings-sheet"
         role="dialog"
         aria-modal="true"

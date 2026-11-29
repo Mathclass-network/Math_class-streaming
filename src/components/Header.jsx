@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CHAT_URL, GAMES_URL } from "../lib/constants.js";
 import {
   BookmarkIcon,
@@ -13,6 +13,7 @@ import {
   XIcon,
 } from "./Icons.jsx";
 import { triggerPanic, usePanicShortcut } from "./PanicButton.jsx";
+import Portal from "./Portal.jsx";
 import SettingsModal from "./SettingsModal.jsx";
 
 export default function Header({
@@ -45,9 +46,26 @@ export default function Header({
   const searchRef = useRef(null);
   const brandRef = useRef(null);
   const brandButtonRef = useRef(null);
+  const settingsButtonRef = useRef(null);
+  const toastTimer = useRef(0);
 
   // Global panic shortcut ']'
   usePanicShortcut();
+
+  const showToast = useCallback((message) => {
+    setToast(message);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2500);
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  // Keep the close handler stable: the modal resets its scroll lock and focus
+  // when its props change, and this bar re-renders on every scroll tick.
+  const closeSettings = useCallback(() => {
+    setSettingsOpen(false);
+    settingsButtonRef.current?.focus();
+  }, []);
 
   // Keyboard shortcut '/' to focus search
   useEffect(() => {
@@ -132,11 +150,9 @@ export default function Header({
     }
     try {
       await navigator.clipboard.writeText(url);
-      setToast("Link copied to clipboard!");
-      setTimeout(() => setToast(null), 2500);
+      showToast("Link copied to clipboard!");
     } catch {
-      setToast("Failed to copy link");
-      setTimeout(() => setToast(null), 2500);
+      showToast("Failed to copy link");
     }
   };
 
@@ -320,6 +336,7 @@ export default function Header({
           {/* Settings Button */}
           <button
             type="button"
+            ref={settingsButtonRef}
             className="nav-icon-btn"
             title="Settings & Panic Controls"
             aria-label="Settings"
@@ -344,28 +361,34 @@ export default function Header({
       </div>
 
       {/* Toast Feedback */}
-      {toast && (
-        <div className="nav-toast" role="status">
-          <span>{toast}</span>
-        </div>
-      )}
+      <Portal>
+        {toast ? (
+          <div className="nav-toast" role="status">
+            <span>{toast}</span>
+          </div>
+        ) : null}
+      </Portal>
 
-      {/* Settings Modal */}
-      <SettingsModal
-        isOpen={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        filter={filter}
-        onFilter={onFilter}
-        recentCount={recentCount}
-        onClearRecent={onClearRecent}
-        settings={settings}
-        onUpdateSetting={onUpdateSetting}
-        progressCount={progressCount}
-        onClearProgress={onClearProgress}
-        installAvailable={installAvailable}
-        installed={installed}
-        onInstall={onInstall}
-      />
+      {/* Settings Modal: portalled so it covers the whole viewport. */}
+      <Portal>
+        {settingsOpen ? (
+          <SettingsModal
+            isOpen
+            onClose={closeSettings}
+            filter={filter}
+            onFilter={onFilter}
+            recentCount={recentCount}
+            onClearRecent={onClearRecent}
+            settings={settings}
+            onUpdateSetting={onUpdateSetting}
+            progressCount={progressCount}
+            onClearProgress={onClearProgress}
+            installAvailable={installAvailable}
+            installed={installed}
+            onInstall={onInstall}
+          />
+        ) : null}
+      </Portal>
     </header>
   );
 }
