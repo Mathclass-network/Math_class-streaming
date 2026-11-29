@@ -10,12 +10,11 @@ export const PLAYER_THEMES = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  proxyPlayer: true,
   autoplay: true,
   rememberProgress: true,
   reduceMotion: false,
   playerTheme: "amber",
-  source: "cinesrc",
+  source: "vidfast",
 };
 
 export function readSettings() {
@@ -26,10 +25,6 @@ export function readSettings() {
       ? parsed.playerTheme
       : DEFAULT_SETTINGS.playerTheme;
     return {
-      proxyPlayer:
-        typeof parsed?.proxyPlayer === "boolean"
-          ? parsed.proxyPlayer
-          : DEFAULT_SETTINGS.proxyPlayer,
       autoplay:
         typeof parsed?.autoplay === "boolean"
           ? parsed.autoplay

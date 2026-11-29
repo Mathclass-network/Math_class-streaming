@@ -37,10 +37,10 @@ export const SOURCES = [
     id: "vidfast",
     label: "VidFast",
     needs: "any",
-    url: ({ meta, season, episode, startAt, autoplay, theme, proxy }) => {
+    url: ({ meta, season, episode, startAt, autoplay, theme }) => {
       const id = tmdbId(meta) || imdbId(meta);
       if (!id) return "";
-      const options = { autoplay, startAt, theme, proxy };
+      const options = { autoplay, startAt, theme };
       return season
         ? episodeUrl(id, season, episode, options)
         : movieUrl(id, options);
@@ -226,7 +226,6 @@ export function buildSourceUrl({
   startAt = 0,
   autoplay = true,
   theme = "E8B25F",
-  proxy = true,
 }) {
   const definition = typeof source === "string" ? sourceById(source) : source;
   if (!definition || !canPlaySource(definition, meta)) return "";
@@ -239,7 +238,6 @@ export function buildSourceUrl({
         startAt,
         autoplay,
         theme,
-        proxy,
       }) || ""
     );
   } catch {
