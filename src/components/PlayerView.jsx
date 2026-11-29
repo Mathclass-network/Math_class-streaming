@@ -93,6 +93,10 @@ export default function PlayerView({
   const lastPersist = useRef(0);
   const lastAppSync = useRef(0);
   const loadedRef = useRef(false);
+  // Toggling "Remember progress" mid-playback must not tear the player down and
+  // jump to another episode, so the per-title reset reads it through a ref.
+  const rememberRef = useRef(remember);
+  rememberRef.current = remember;
 
   const isSeries = meta?.type === "series";
   const id = idOf(meta);
@@ -157,7 +161,7 @@ export default function PlayerView({
     }
 
     if (!isSeries) {
-      const start = remember ? resumeSeconds(getProgress(meta)) : 0;
+      const start = rememberRef.current ? resumeSeconds(getProgress(meta)) : 0;
       setResumeAt(start);
       setPosition(start);
       positionRef.current = start;
@@ -191,7 +195,7 @@ export default function PlayerView({
           .sort((a, b) => b.entry.updatedAt - a.entry.updatedAt)[0];
 
         const first = mostRecent?.video || list[0];
-        const start = remember
+        const start = rememberRef.current
           ? resumeSeconds(getProgress(meta, first.season, first.number))
           : 0;
 
@@ -209,7 +213,7 @@ export default function PlayerView({
     return () => {
       alive = false;
     };
-  }, [id, isSeries, meta, metaId, remember]);
+  }, [id, isSeries, meta, metaId]);
 
   useEffect(() => {
     if (!id) return;
@@ -343,8 +347,11 @@ export default function PlayerView({
     [season, videos]
   );
 
-  const pickEpisode = (number) => {
-    const start = remember ? resumeSeconds(getProgress(meta, season, number)) : 0;
+  const startEpisode = (nextSeason, number) => {
+    const start = remember
+      ? resumeSeconds(getProgress(meta, nextSeason, number))
+      : 0;
+    if (nextSeason !== season) setSeason(nextSeason);
     setEpisode(number);
     setResumeAt(start);
     setPosition(start);
@@ -352,6 +359,21 @@ export default function PlayerView({
     setDuration(0);
     setReady(false);
     remoteRef.current = false;
+  };
+
+  const pickEpisode = (number) => startEpisode(season, number);
+
+  // A new season can be shorter than the old one, so keep the same episode
+  // number only when it exists there, otherwise land on its first episode.
+  const pickSeason = (value) => {
+    const nextSeason = Number(value);
+    if (!Number.isFinite(nextSeason) || nextSeason === season) return;
+    const list = videos
+      .filter((video) => video.season === nextSeason)
+      .sort((a, b) => a.number - b.number);
+    if (!list.length) return;
+    const keep = list.some((video) => video.number === episode);
+    startEpisode(nextSeason, keep ? episode : list[0].number);
   };
 
   const startOver = () => {
@@ -621,7 +643,7 @@ export default function PlayerView({
                 <span className="sr-only">Season</span>
                 <select
                   value={season}
-                  onChange={(event) => setSeason(Number(event.target.value))}
+                  onChange={(event) => pickSeason(event.target.value)}
                 >
                   {seasons.map((number) => (
                     <option key={number} value={number}>
