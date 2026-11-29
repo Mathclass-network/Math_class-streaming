@@ -1,15 +1,24 @@
 const API = "https://v3-cinemeta.strem.io";
+const TIMEOUT_MS = 12000;
 
 // Rows and shelves often ask for the same catalog; share one request per path
 // and drop failed entries so a retry can try again.
 const inflight = new Map();
 
+// A hung catalog request used to leave a shelf spinning forever; time it out so
+// the shelf can show its retry instead.
+function requestOptions() {
+  const options = { headers: { accept: "application/json" } };
+  if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) {
+    options.signal = AbortSignal.timeout(TIMEOUT_MS);
+  }
+  return options;
+}
+
 function request(path) {
   const cached = inflight.get(path);
   if (cached) return cached;
-  const pending = fetch(`${API}${path}`, {
-    headers: { accept: "application/json" },
-  })
+  const pending = fetch(`${API}${path}`, requestOptions())
     .then((response) => {
       if (!response.ok) {
         throw new Error(`Cinemeta responded ${response.status}`);
@@ -119,7 +128,7 @@ export const catalog = {
     ];
 
     const results = await Promise.allSettled(
-      queries.map((query) => this.browse(query))
+      queries.map((query) => catalog.browse(query))
     );
     if (results.every((result) => result.status === "rejected")) {
       throw new Error("More like this is unavailable");

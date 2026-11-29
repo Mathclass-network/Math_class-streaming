@@ -41,6 +41,7 @@ export default function App() {
     meta: null,
     pool: [],
   });
+  const [heroAttempt, setHeroAttempt] = useState(0);
   const [recent, setRecent] = useState(readHistory);
   const [watchlist, setWatchlist] = useState(readWatchlist);
   const [progress, setProgress] = useState(readProgress);
@@ -96,6 +97,7 @@ export default function App() {
   // The billboard cycles through a small mixed pool of films and series.
   useEffect(() => {
     let alive = true;
+    setHero({ status: "loading", meta: null, pool: [] });
     catalog
       .spotlight(6)
       .then((metas) => {
@@ -120,10 +122,14 @@ export default function App() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [heroAttempt]);
+
+  // A viewer who asked for less motion should not have the billboard sliding to
+  // the next title, and nothing needs to rotate while a player covers it.
+  const heroRotating = !settings.reduceMotion && !player;
 
   useEffect(() => {
-    if (hero.pool.length < 2) return undefined;
+    if (!heroRotating || hero.pool.length < 2) return undefined;
     const timer = window.setInterval(() => {
       setHero((prev) => {
         if (prev.pool.length < 2) return prev;
@@ -135,27 +141,27 @@ export default function App() {
       });
     }, 10000);
     return () => window.clearInterval(timer);
-  }, [hero.pool]);
+  }, [hero.pool, heroRotating]);
 
   // Warm the player chunk while the browser is idle so opening a title is instant.
   useEffect(() => {
     const warm = () => import("./components/PlayerView.jsx").catch(() => {});
-    const idle = window.requestIdleCallback
-      ? window.requestIdleCallback(warm, { timeout: 3000 })
-      : window.setTimeout(warm, 1200);
-    return () => {
-      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
-      window.clearTimeout(idle);
-    };
+    if (window.requestIdleCallback) {
+      const idle = window.requestIdleCallback(warm, { timeout: 3000 });
+      return () => window.cancelIdleCallback?.(idle);
+    }
+    const timer = window.setTimeout(warm, 1200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
     const onKeyDown = (event) => {
-      if (event.key === "Escape" && player) {
-        setPlayer(null);
-        leaveTitle();
-        window.scrollTo(0, 0);
-      }
+      if (event.key !== "Escape" || !player) return;
+      // Settings is a modal: Escape closes it, it must not also drop the player.
+      if (document.querySelector('[aria-modal="true"]')) return;
+      setPlayer(null);
+      leaveTitle();
+      window.scrollTo(0, 0);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -192,6 +198,7 @@ export default function App() {
     setSearch(null);
     setInput("");
     window.history.replaceState(null, "", "/");
+    document.title = "math_class:network";
     window.scrollTo(0, 0);
   }, []);
 
@@ -259,6 +266,8 @@ export default function App() {
     setProgress(readProgress());
   }, []);
 
+  const retryHero = useCallback(() => setHeroAttempt((value) => value + 1), []);
+
   const updateSetting = useCallback((key, value) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
   }, []);
@@ -303,11 +312,13 @@ export default function App() {
       setView("browse");
       setInput(query);
       setSearch({ query, status: "loading", items: [], message: "Searching…" });
-      window.history.replaceState(
-        null,
-        "",
-        `${window.location.pathname}?q=${encodeURIComponent(query)}`
-      );
+      // A search always lives at the root: searching from a title page used to
+      // leave that title's URL behind, so a reload reopened the player.
+      const path = `/?q=${encodeURIComponent(query)}`;
+      if (`${window.location.pathname}${window.location.search}` !== path) {
+        window.history.replaceState(null, "", path);
+      }
+      document.title = `Search: ${query} — math_class:network`;
       window.scrollTo(0, 0);
 
       const token = searchToken.current + 1;
@@ -357,10 +368,12 @@ export default function App() {
         const metas = res?.metas || [];
         if (metas.length) {
           openPlayer(metas[Math.floor(Math.random() * metas.length)], true);
+          return;
         }
       } catch {}
     }
-  }, [openPlayer]);
+    notify("Could not pick a title just now. Try again in a moment.");
+  }, [notify, openPlayer]);
 
   const applyLocation = useCallback(async () => {
     const parsed = parseTitlePath(window.location.pathname);
@@ -493,10 +506,9 @@ export default function App() {
             status={hero.status}
             index={heroIndex}
             count={hero.pool.length}
-            saved={saved(hero.meta)}
             onPlay={(meta) => openPlayer(meta, true)}
             onDetails={(meta) => openPlayer(meta, false)}
-            onToggleSave={toggleSave}
+            onRetry={retryHero}
           />
           <div className="rows">
             {filter === "all" ? (

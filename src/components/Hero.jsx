@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import Facts from "./Facts.jsx";
 import { PlayIcon } from "./Icons.jsx";
 
@@ -8,10 +9,21 @@ export default function Hero({
   count = 0,
   onPlay,
   onDetails,
+  onRetry,
   onHoverChange,
 }) {
   const loading = status === "loading";
-  const image = meta?.background || meta?.poster;
+  // Backdrops are the big image; when one 404s fall back to the poster rather
+  // than leaving the billboard as flat black.
+  const images = [meta?.background, meta?.poster].filter(
+    (value, position, list) => Boolean(value) && list.indexOf(value) === position
+  );
+  const [imageIndex, setImageIndex] = useState(0);
+  const image = images[imageIndex];
+
+  useEffect(() => {
+    setImageIndex(0);
+  }, [meta?.id]);
 
   return (
     <section
@@ -32,6 +44,7 @@ export default function Hero({
             height="720"
             fetchPriority="high"
             decoding="async"
+            onError={() => setImageIndex((value) => value + 1)}
           />
         ) : null}
       </div>
@@ -94,6 +107,12 @@ export default function Hero({
             >
               Details
             </button>
+
+            {status === "error" && onRetry ? (
+              <button type="button" className="btn btn-quiet" onClick={onRetry}>
+                Try again
+              </button>
+            ) : null}
           </div>
 
           {count > 1 ? (
