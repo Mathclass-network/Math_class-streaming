@@ -65,6 +65,12 @@ export default function App() {
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
+  // The player owns the viewport while a title is open.
+  useEffect(() => {
+    document.body.classList.toggle("is-playing", Boolean(player));
+    return () => document.body.classList.remove("is-playing");
+  }, [player]);
+
   const leaveTitle = useCallback(() => {
     document.title = "math_class:network";
     if (window.location.pathname !== "/") {
@@ -422,8 +428,9 @@ export default function App() {
         Skip to content
       </a>
 
-      <Header
-        filter={filter}
+      {!player ? (
+        <Header
+          filter={filter}
         onFilter={changeFilter}
         query={input}
         onQueryChange={setInput}
@@ -442,8 +449,9 @@ export default function App() {
         onClearProgress={resetProgress}
         installAvailable={Boolean(installPrompt)}
         installed={installed}
-        onInstall={installApp}
-      />
+          onInstall={installApp}
+        />
+      ) : null}
 
       {player ? (
         <Suspense
@@ -459,13 +467,9 @@ export default function App() {
             meta={player.meta}
             autoplay={player.autoplay}
             onBack={closePlayer}
-            saved={saved(player.meta)}
-            onToggleSave={toggleSave}
             settings={settings}
             onProgressSaved={refreshProgress}
             onPickSource={(id) => updateSetting("source", id)}
-            onOpen={openPlayer}
-            progressFor={progressFor}
           />
         </Suspense>
       ) : search ? (
@@ -548,8 +552,9 @@ export default function App() {
         </main>
       )}
 
-      <WordmarkFooter
-        name="math_class:network"
+      {!player ? (
+        <WordmarkFooter
+          name="math_class:network"
         legalName="math_class network"
         year={2026}
         description="Movies and shows with instant playback, part of the math_class unblocked games network."
@@ -577,8 +582,9 @@ export default function App() {
             ],
           },
         ]}
-        credit={{ label: "mathclass.uk", href: "https://mathclass.uk" }}
-      />
+          credit={{ label: "mathclass.uk", href: "https://mathclass.uk" }}
+        />
+      ) : null}
 
       {toast ? (
         <div className="app-toast" role="status">
