@@ -154,17 +154,6 @@ export default function SettingsModal({
             </h3>
 
             <Row
-              title="Vercel proxy"
-              desc="Streams VidFast through this site so the player still works when vidfast.vc is blocked."
-            >
-              <Toggle
-                checked={settings.proxyPlayer}
-                onChange={(value) => onUpdateSetting("proxyPlayer", value)}
-                label="Stream through the Vercel proxy"
-              />
-            </Row>
-
-            <Row
               title="Autoplay"
               desc="Start the title as soon as it opens."
             >
