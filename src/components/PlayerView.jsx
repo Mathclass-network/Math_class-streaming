@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { catalog } from "../lib/catalog.js";
-import { formatMinutes, formatPosition } from "../lib/format.js";
-import { directUrl, idOf, PLAYER_API } from "../lib/player.js";
+import { idOf } from "../lib/player.js";
 import {
   SOURCES,
   SOURCE_IDS,
@@ -9,16 +8,16 @@ import {
   canPlaySource,
   sourceLabel,
 } from "../lib/sources.js";
-import {
-  clearProgressEntry,
-  getProgress,
-  resumeSeconds,
-  saveProgress,
-} from "../lib/progress.js";
+import { getProgress, resumeSeconds, saveProgress } from "../lib/progress.js";
 import { themeHex } from "../lib/settings.js";
-import Facts from "./Facts.jsx";
-import Shelf from "./Shelf.jsx";
-import { BookmarkIcon, ChevronLeft, PlayIcon, RotateIcon } from "./Icons.jsx";
+import {
+  CheckIcon,
+  ChevronDown,
+  ChevronLeft,
+  RotateIcon,
+  ShieldAlertIcon,
+} from "./Icons.jsx";
+import { triggerPanic, usePanicShortcut } from "./PanicButton.jsx";
 
 function parseProgressMessage(raw) {
   let payload = raw;
@@ -55,16 +54,14 @@ export default function PlayerView({
   meta,
   autoplay,
   onBack,
-  saved = false,
-  onToggleSave,
   settings,
   onProgressSaved,
   onPickSource,
-  onOpen,
-  progressFor,
 }) {
+  // The site header is gone while watching, so the panic shortcut lives here.
+  usePanicShortcut();
+
   const remember = settings?.rememberProgress !== false;
-  const proxy = settings?.proxyPlayer !== false;
   const theme = themeHex(settings?.playerTheme);
   const wantsAutoplay = autoplay && settings?.autoplay !== false;
 
@@ -78,15 +75,15 @@ export default function PlayerView({
   const [duration, setDuration] = useState(0);
   const [resumeAt, setResumeAt] = useState(0);
   const [sourceId, setSourceId] = useState(() =>
-    SOURCE_IDS.includes(settings?.source) ? settings.source : "cinesrc"
+    SOURCE_IDS.includes(settings?.source) ? settings.source : "vidfast"
   );
   const [failedSources, setFailedSources] = useState([]);
   const [sourceNotice, setSourceNotice] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [related, setRelated] = useState({ status: "loading", items: [] });
-  const [relatedAttempt, setRelatedAttempt] = useState(0);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
 
   const iframeRef = useRef(null);
+  const sourcesRef = useRef(null);
   const positionRef = useRef(0);
   const durationRef = useRef(0);
   const remoteRef = useRef(false);
@@ -224,7 +221,6 @@ export default function PlayerView({
       startAt: start,
       autoplay: wantsAutoplay,
       theme,
-      proxy,
     });
     loadedRef.current = false;
     setReady(false);
@@ -245,7 +241,6 @@ export default function PlayerView({
     id,
     isSeries,
     meta,
-    proxy,
     resumeAt,
     season,
     sourceId,
@@ -266,11 +261,11 @@ export default function PlayerView({
       return;
     }
     setError(
-      "No source could load this title. Pick another source or open it in a new tab."
+      "No source could load this title. Pick another source or reload the frame."
     );
   }, [failedSources, meta, sourceId]);
 
-  // A cross-origin frame that never fires load counts as a dead source.
+  // A frame that never fires load counts as a dead source.
   useEffect(() => {
     if (!src || ready) return undefined;
     const pending = sourceId;
@@ -330,45 +325,29 @@ export default function PlayerView({
     return () => window.clearInterval(timer);
   }, [ready]);
 
-  const seasons = useMemo(
-    () => [...new Set(videos.map((video) => video.season))].sort((a, b) => a - b),
-    [videos]
-  );
-
-  const seasonEpisodes = useMemo(
-    () =>
-      videos
-        .filter((video) => video.season === season)
-        .sort((a, b) => a.number - b.number),
-    [season, videos]
-  );
-
-  const pickEpisode = (number) => {
-    const start = remember ? resumeSeconds(getProgress(meta, season, number)) : 0;
-    setEpisode(number);
-    setResumeAt(start);
-    setPosition(start);
-    positionRef.current = start;
-    setDuration(0);
-    setReady(false);
-    remoteRef.current = false;
-  };
-
-  const startOver = () => {
-    clearProgressEntry(
-      meta,
-      isSeries ? season : undefined,
-      isSeries ? episode : undefined
-    );
-    positionRef.current = 0;
-    setResumeAt(0);
-    setPosition(0);
-    setDuration(0);
-    setReady(false);
-    remoteRef.current = false;
-    setAttempt((value) => value + 1);
-    onProgressSaved?.();
-  };
+  // Close the source menu on an outside press or Escape.
+  useEffect(() => {
+    if (!sourcesOpen) return undefined;
+    const onPointer = (event) => {
+      if (!sourcesRef.current?.contains(event.target)) setSourcesOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      // Capture phase: close the menu without also leaving the player.
+      event.stopPropagation();
+      setSourcesOpen(false);
+    };
+    // A click inside the frame focuses it, which blurs this window.
+    const onBlur = () => setSourcesOpen(false);
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey, true);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [sourcesOpen]);
 
   const changeSource = (next) => {
     if (!SOURCE_IDS.includes(next)) return;
@@ -381,65 +360,16 @@ export default function PlayerView({
     onPickSource?.(next);
   };
 
-  const tryNextSource = () => {
-    const index = SOURCES.findIndex((source) => source.id === sourceId);
-    const order = [...SOURCES.slice(index + 1), ...SOURCES.slice(0, index)];
-    const next = order.find(
-      (source) => source.id !== sourceId && canPlaySource(source, meta)
-    );
-    if (!next) {
-      setSourceNotice("No other source can play this title.");
-      return;
-    }
-    changeSource(next.id);
-    setSourceNotice(`Trying ${next.label}.`);
+  const reload = () => {
+    setSourceNotice("");
+    setError("");
+    setReady(false);
+    loadedRef.current = false;
+    remoteRef.current = false;
+    setAttempt((value) => value + 1);
   };
-
-  useEffect(() => {
-    if (!meta?.id) return undefined;
-    let alive = true;
-    setRelated({ status: "loading", items: [] });
-    catalog
-      .related(meta, 14)
-      .then((items) => {
-        if (!alive) return;
-        setRelated({ status: items.length ? "ready" : "empty", items });
-      })
-      .catch(() => {
-        if (alive) setRelated({ status: "error", items: [] });
-      });
-    return () => {
-      alive = false;
-    };
-  }, [meta, relatedAttempt]);
 
   if (!meta) return null;
-
-  const dateLabel = (() => {
-    if (meta.releaseInfo) return meta.releaseInfo;
-    const released = meta.released ? new Date(meta.released) : null;
-    if (released && !Number.isNaN(released.getTime())) {
-      return released.toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-    }
-    return "";
-  })();
-
-  const people = (value) => {
-    if (Array.isArray(value)) return value.filter(Boolean);
-    return value ? [String(value)] : [];
-  };
-  const details = [
-    { label: "Director", values: people(meta.director || meta.directors) },
-    { label: "Writer", values: people(meta.writer || meta.writers) },
-    { label: "Cast", values: people(meta.cast || meta.actors).slice(0, 6) },
-  ]
-    .filter((item) => item.values.length > 0)
-    .map((item) => ({ label: item.label, value: item.values.join(", ") }));
-  if (meta.awards) details.push({ label: "Awards", value: meta.awards });
 
   const status = error
     ? error
@@ -447,14 +377,13 @@ export default function PlayerView({
       ? ""
       : !src && isSeries
         ? "Loading episodes…"
-        : "Loading player…";
-
-  const percent =
-    duration > 0 ? Math.min(100, Math.max(0, (position / duration) * 100)) : 0;
+        : src
+          ? ""
+          : "Loading player…";
 
   return (
-    <main id="main" className="player">
-      <div className="player-head">
+    <main id="main" className="player player-screen">
+      <header className="player-bar">
         <button
           type="button"
           className="player-back"
@@ -465,92 +394,95 @@ export default function PlayerView({
           <ChevronLeft />
         </button>
 
-        <div className="player-heading">
-          <h1>{meta.name}</h1>
-          <p className="player-kicker">
-            {[isSeries ? "Series" : "Film", dateLabel]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+        <div className="player-bar-title">
+          <h1 title={meta.name}>{meta.name}</h1>
+          {isSeries && season && episode ? (
+            <span className="player-bar-episode">
+              S{season} · E{episode}
+            </span>
+          ) : null}
         </div>
 
-        <div className="player-actions">
-          {onToggleSave ? (
+        <div className="player-bar-actions">
+          <div className="player-sources" ref={sourcesRef}>
             <button
               type="button"
-              className={`btn btn-quiet btn-sm${saved ? " is-saved" : ""}`}
-              aria-pressed={saved}
-              onClick={() => onToggleSave(meta)}
+              className="player-bar-btn player-sources-btn"
+              aria-haspopup="menu"
+              aria-expanded={sourcesOpen}
+              aria-label={`Sources, currently ${sourceLabel(sourceId)}`}
+              title={`Source: ${sourceLabel(sourceId)}`}
+              onClick={() => setSourcesOpen((open) => !open)}
             >
-              <BookmarkIcon filled={saved} />
-              {saved ? "In My List" : "My List"}
+              <span>Sources</span>
+              <ChevronDown />
             </button>
-          ) : null}
-          <a
-            className="player-source"
-            href={directUrl(src) || PLAYER_API}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open {sourceLabel(sourceId)} in a new tab
-          </a>
-        </div>
-      </div>
 
-      <div className="sourcebar">
-        <label className="sourcebar-field">
-          <span>Source</span>
-          <select
-            value={sourceId}
-            onChange={(event) => changeSource(event.target.value)}
-          >
-            {SOURCES.map((source) => (
-              <option
-                key={source.id}
-                value={source.id}
-                disabled={!canPlaySource(source, meta)}
+            {sourcesOpen ? (
+              <div
+                className="player-sources-menu"
+                role="menu"
+                aria-label="Playback sources"
               >
-                {source.label}
-                {failedSources.includes(source.id) ? " — failed" : ""}
-                {canPlaySource(source, meta) ? "" : " — no id"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className="player-link" onClick={tryNextSource}>
-          <RotateIcon />
-          Try next source
-        </button>
-        {sourceNotice ? (
-          <p className="sourcebar-note" role="status">
-            {sourceNotice}
-          </p>
-        ) : null}
-      </div>
+                {SOURCES.map((source) => {
+                  const playable = canPlaySource(source, meta);
+                  const current = source.id === sourceId;
+                  return (
+                    <button
+                      key={source.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={current}
+                      disabled={!playable}
+                      className={`player-source-item${
+                        current ? " is-current" : ""
+                      }`}
+                      onClick={() => {
+                        changeSource(source.id);
+                        setSourcesOpen(false);
+                      }}
+                    >
+                      <span>{source.label}</span>
+                      {current ? (
+                        <CheckIcon />
+                      ) : failedSources.includes(source.id) ? (
+                        <span className="player-source-state">failed</span>
+                      ) : !playable ? (
+                        <span className="player-source-state">no id</span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
 
-      <p className="player-note">
-        Playing from {sourceLabel(sourceId)}.{" "}
-        {sourceId === "vidfast" && proxy
-          ? "Playback is proxied through math_class:network so it still loads on restricted networks."
-          : "Playback is embedded directly from the provider."}{" "}
-        If it stays blank, try the next source.
-      </p>
-
-      {resumeAt > 45 ? (
-        <div className="player-resume" role="status">
-          <RotateIcon />
-          <span>Resumed at {formatPosition(resumeAt)}</span>
           <button
             type="button"
-            className="player-resume-reset"
-            onClick={startOver}
+            className="player-bar-btn"
+            onClick={reload}
+            aria-label="Reload the player"
+            title="Reload the player"
           >
-            Start over
+            <RotateIcon />
+            <span>Reload</span>
+          </button>
+
+          <button
+            type="button"
+            className="player-bar-btn player-panic"
+            onClick={triggerPanic}
+            aria-label="Panic: leave this site"
+            aria-keyshortcuts="]"
+            title="Panic: press ] to leave immediately"
+          >
+            <ShieldAlertIcon />
+            <span>Panic</span>
           </button>
         </div>
-      ) : null}
+      </header>
 
-      <div className="stage">
+      <div className="player-frame">
         <iframe
           key={`${sourceId}-${attempt}-${season}-${episode}`}
           ref={iframeRef}
@@ -569,110 +501,28 @@ export default function PlayerView({
             setError("");
           }}
         />
+
         {status ? (
           <div className="stage-status" role="status">
             {error ? null : <span className="spinner" aria-hidden="true" />}
             <span>{status}</span>
+            {error ? (
+              <button
+                type="button"
+                className="player-retry"
+                onClick={reload}
+              >
+                Reload
+              </button>
+            ) : null}
           </div>
         ) : null}
-      </div>
 
-      {position > 0 ? (
-        <div className="player-meter">
-          <span className="player-meter-label">
-            {formatPosition(position)}
-            {duration > 0 ? ` of ${formatMinutes(duration / 60)}` : " watched"}
-          </span>
-          <span className="player-meter-track" aria-hidden="true">
-            <span style={{ width: `${percent}%` }} />
-          </span>
-        </div>
-      ) : null}
-
-      <div
-        className={`player-info${
-          isSeries && seasonEpisodes.length ? "" : " is-single"
-        }`}
-      >
-        <div className="player-copy">
-          <Facts meta={meta} hideYear />
-
-          {meta.description ? (
-            <p className="overview">{meta.description}</p>
-          ) : null}
-
-          {details.length > 0 ? (
-            <dl className="player-extras">
-              {details.map((item) => (
-                <div key={item.label}>
-                  <dt>{item.label}</dt>
-                  <dd>{item.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-        </div>
-
-        {isSeries && seasonEpisodes.length > 0 ? (
-          <aside className="episodes" aria-label="Episodes">
-            <div className="episodes-head">
-              <h2>Episodes</h2>
-              <label className="season-picker">
-                <span className="sr-only">Season</span>
-                <select
-                  value={season}
-                  onChange={(event) => setSeason(Number(event.target.value))}
-                >
-                  {seasons.map((number) => (
-                    <option key={number} value={number}>
-                      Season {number}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <p className="episode-count">
-              {seasonEpisodes.length} episode
-              {seasonEpisodes.length === 1 ? "" : "s"}
-            </p>
-            <ul className="episode-list">
-              {seasonEpisodes.map((video) => (
-                <li key={`${video.season}-${video.number}`}>
-                  <button
-                    type="button"
-                    className={`episode${
-                      video.number === episode ? " is-current" : ""
-                    }`}
-                    onClick={() => pickEpisode(video.number)}
-                  >
-                    <span className="ep-number">
-                      {String(video.number).padStart(2, "0")}
-                    </span>
-                    <span className="ep-name">
-                      {video.name || `Episode ${video.number}`}
-                    </span>
-                    <span className="ep-play" aria-hidden="true">
-                      <PlayIcon />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </aside>
+        {sourceNotice && !error ? (
+          <p className="player-frame-note" role="status">
+            {sourceNotice}
+          </p>
         ) : null}
-      </div>
-
-      <div className="player-more">
-        <Shelf
-          title="More like this"
-          items={related.items}
-          status={related.status}
-          emptyMessage="No similar titles were found."
-          onOpen={onOpen}
-          onRetry={() => setRelatedAttempt((value) => value + 1)}
-          progressFor={progressFor}
-          index={1}
-        />
       </div>
     </main>
   );
