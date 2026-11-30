@@ -535,3 +535,161 @@
     display: none;
   }
 }
+
+/* The playback route takes over the viewport. Keep the controls in a compact,
+   fixed header and let the embedded video use every remaining pixel. */
+.player-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+  animation: none;
+}
+
+.player-fixed-header {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: block;
+  margin: 0;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(13, 13, 15, 0.96);
+  backdrop-filter: blur(14px);
+}
+
+.player-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.player-title-row .player-back {
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  border-radius: 10px;
+}
+
+.player-title-row .player-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.player-title-row .player-heading h1 {
+  overflow: hidden;
+  font-size: clamp(16px, 2vw, 22px);
+  line-height: 1.2;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-panic {
+  position: static;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.player-panic svg {
+  width: 19px;
+  height: 19px;
+}
+
+.player-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-height: 34px;
+  margin: 8px 0 0 50px;
+}
+
+.player-controls .sourcebar-field {
+  gap: 7px;
+  font-size: 11px;
+}
+
+.player-controls .sourcebar-field select {
+  max-width: min(40vw, 260px);
+  height: 30px;
+  border-radius: 7px;
+}
+
+.player-controls .player-episode-picker select {
+  max-width: min(48vw, 360px);
+}
+
+.player-controls .sourcebar-note {
+  flex: 1 1 100%;
+  font-size: 11px;
+}
+
+.player-stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.player-stage iframe {
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 600px) {
+  .player-fixed-header {
+    padding-right: max(10px, env(safe-area-inset-right));
+    padding-left: max(10px, env(safe-area-inset-left));
+  }
+
+  .player-title-row {
+    gap: 9px;
+  }
+
+  .player-controls {
+    gap: 7px 10px;
+    margin-left: 0;
+  }
+
+  .player-controls .sourcebar-field {
+    flex: 0 1 auto;
+  }
+
+  .player-controls .sourcebar-field select {
+    max-width: 42vw;
+  }
+
+  .player-controls .player-episode-picker {
+    flex: 1 1 100%;
+  }
+
+  .player-controls .player-episode-picker select {
+    flex: 1;
+    width: 100%;
+    max-width: none;
+  }
+}

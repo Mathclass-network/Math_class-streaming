@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { catalog } from "../lib/catalog.js";
-import { formatMinutes, formatPosition } from "../lib/format.js";
 import { directUrl, idOf, PLAYER_API } from "../lib/player.js";
 import {
   SOURCES,
@@ -16,9 +15,8 @@ import {
   saveProgress,
 } from "../lib/progress.js";
 import { themeHex } from "../lib/settings.js";
-import Facts from "./Facts.jsx";
-import Shelf from "./Shelf.jsx";
-import { BookmarkIcon, ChevronLeft, PlayIcon, RotateIcon } from "./Icons.jsx";
+import { ChevronLeft, RotateIcon } from "./Icons.jsx";
+import PanicButton from "./PanicButton.jsx";
 
 function parseProgressMessage(raw) {
   let payload = raw;
@@ -83,8 +81,6 @@ export default function PlayerView({
   const [failedSources, setFailedSources] = useState([]);
   const [sourceNotice, setSourceNotice] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [related, setRelated] = useState({ status: "loading", items: [] });
-  const [relatedAttempt, setRelatedAttempt] = useState(0);
 
   const iframeRef = useRef(null);
   const positionRef = useRef(0);
@@ -417,51 +413,7 @@ export default function PlayerView({
     setSourceNotice(`Trying ${next.label}.`);
   };
 
-  useEffect(() => {
-    if (!meta?.id) return undefined;
-    let alive = true;
-    setRelated({ status: "loading", items: [] });
-    catalog
-      .related(meta, 14)
-      .then((items) => {
-        if (!alive) return;
-        setRelated({ status: items.length ? "ready" : "empty", items });
-      })
-      .catch(() => {
-        if (alive) setRelated({ status: "error", items: [] });
-      });
-    return () => {
-      alive = false;
-    };
-  }, [meta, relatedAttempt]);
-
   if (!meta) return null;
-
-  const dateLabel = (() => {
-    if (meta.releaseInfo) return meta.releaseInfo;
-    const released = meta.released ? new Date(meta.released) : null;
-    if (released && !Number.isNaN(released.getTime())) {
-      return released.toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-    }
-    return "";
-  })();
-
-  const people = (value) => {
-    if (Array.isArray(value)) return value.filter(Boolean);
-    return value ? [String(value)] : [];
-  };
-  const details = [
-    { label: "Director", values: people(meta.director || meta.directors) },
-    { label: "Writer", values: people(meta.writer || meta.writers) },
-    { label: "Cast", values: people(meta.cast || meta.actors).slice(0, 6) },
-  ]
-    .filter((item) => item.values.length > 0)
-    .map((item) => ({ label: item.label, value: item.values.join(", ") }));
-  if (meta.awards) details.push({ label: "Awards", value: meta.awards });
 
   const status = error
     ? error
@@ -471,108 +423,84 @@ export default function PlayerView({
         ? "Loading episodes…"
         : "Loading player…";
 
-  const percent =
-    duration > 0 ? Math.min(100, Math.max(0, (position / duration) * 100)) : 0;
-
   return (
-    <main id="main" className="player">
-      <div className="player-head">
-        <button
-          type="button"
-          className="player-back"
-          onClick={onBack}
-          aria-label="Back to browse"
-          title="Back to browse"
-        >
-          <ChevronLeft />
-        </button>
-
-        <div className="player-heading">
-          <h1>{meta.name}</h1>
-          <p className="player-kicker">
-            {[isSeries ? "Series" : "Film", dateLabel]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
-
-        <div className="player-actions">
-          {onToggleSave ? (
-            <button
-              type="button"
-              className={`btn btn-quiet btn-sm${saved ? " is-saved" : ""}`}
-              aria-pressed={saved}
-              onClick={() => onToggleSave(meta)}
-            >
-              <BookmarkIcon filled={saved} />
-              {saved ? "In My List" : "My List"}
-            </button>
-          ) : null}
-          <a
-            className="player-source"
-            href={directUrl(src) || PLAYER_API}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open {sourceLabel(sourceId)} in a new tab
-          </a>
-        </div>
-      </div>
-
-      <div className="sourcebar">
-        <label className="sourcebar-field">
-          <span>Source</span>
-          <select
-            value={sourceId}
-            onChange={(event) => changeSource(event.target.value)}
-          >
-            {SOURCES.map((source) => (
-              <option
-                key={source.id}
-                value={source.id}
-                disabled={!canPlaySource(source, meta)}
-              >
-                {source.label}
-                {failedSources.includes(source.id) ? " — failed" : ""}
-                {canPlaySource(source, meta) ? "" : " — no id"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className="player-link" onClick={tryNextSource}>
-          <RotateIcon />
-          Try next source
-        </button>
-        {sourceNotice ? (
-          <p className="sourcebar-note" role="status">
-            {sourceNotice}
-          </p>
-        ) : null}
-      </div>
-
-      <p className="player-note">
-        Playing from {sourceLabel(sourceId)}.{" "}
-        {sourceId === "vidfast" && proxy
-          ? "Playback is proxied through math_class:network so it still loads on restricted networks."
-          : "Playback is embedded directly from the provider."}{" "}
-        If it stays blank, try the next source.
-      </p>
-
-      {resumeAt > 45 ? (
-        <div className="player-resume" role="status">
-          <RotateIcon />
-          <span>Resumed at {formatPosition(resumeAt)}</span>
+    <main id="main" className="player player-fullscreen">
+      <header className="player-head player-fixed-header">
+        <div className="player-title-row">
           <button
             type="button"
-            className="player-resume-reset"
-            onClick={startOver}
+            className="player-back"
+            onClick={onBack}
+            aria-label="Back to browse"
+            title="Back to browse"
           >
-            Start over
+            <ChevronLeft />
           </button>
+          <div className="player-heading">
+            <h1>{meta.name}</h1>
+          </div>
+          <PanicButton className="player-panic" />
         </div>
-      ) : null}
 
-      <div className="stage">
+        <div className="player-controls">
+          <label className="sourcebar-field">
+            <span>Source</span>
+            <select
+              value={sourceId}
+              onChange={(event) => changeSource(event.target.value)}
+            >
+              {SOURCES.map((source) => (
+                <option
+                  key={source.id}
+                  value={source.id}
+                  disabled={!canPlaySource(source, meta)}
+                >
+                  {source.label}
+                  {failedSources.includes(source.id) ? " — failed" : ""}
+                  {canPlaySource(source, meta) ? "" : " — no id"}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {isSeries && videos.length ? (
+            <>
+              {seasons.length > 1 ? (
+                <label className="sourcebar-field">
+                  <span>Season</span>
+                  <select
+                    value={season}
+                    onChange={(event) => pickSeason(event.target.value)}
+                  >
+                    {seasons.map((number) => (
+                      <option key={number} value={number}>Season {number}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              <label className="sourcebar-field player-episode-picker">
+                <span>Episode</span>
+                <select
+                  value={episode}
+                  onChange={(event) => pickEpisode(Number(event.target.value))}
+                >
+                  {seasonEpisodes.map((video) => (
+                    <option key={video.number} value={video.number}>
+                      {String(video.number).padStart(2, "0")} · {video.name || `Episode ${video.number}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          ) : null}
+
+          {sourceNotice ? (
+            <p className="sourcebar-note" role="status">{sourceNotice}</p>
+          ) : null}
+        </div>
+      </header>
+
+      <div className="stage player-stage">
         <iframe
           key={`${sourceId}-${attempt}-${season}-${episode}`}
           ref={iframeRef}
@@ -597,104 +525,6 @@ export default function PlayerView({
             <span>{status}</span>
           </div>
         ) : null}
-      </div>
-
-      {position > 0 ? (
-        <div className="player-meter">
-          <span className="player-meter-label">
-            {formatPosition(position)}
-            {duration > 0 ? ` of ${formatMinutes(duration / 60)}` : " watched"}
-          </span>
-          <span className="player-meter-track" aria-hidden="true">
-            <span style={{ width: `${percent}%` }} />
-          </span>
-        </div>
-      ) : null}
-
-      <div
-        className={`player-info${
-          isSeries && seasonEpisodes.length ? "" : " is-single"
-        }`}
-      >
-        <div className="player-copy">
-          <Facts meta={meta} hideYear />
-
-          {meta.description ? (
-            <p className="overview">{meta.description}</p>
-          ) : null}
-
-          {details.length > 0 ? (
-            <dl className="player-extras">
-              {details.map((item) => (
-                <div key={item.label}>
-                  <dt>{item.label}</dt>
-                  <dd>{item.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-        </div>
-
-        {isSeries && seasonEpisodes.length > 0 ? (
-          <aside className="episodes" aria-label="Episodes">
-            <div className="episodes-head">
-              <h2>Episodes</h2>
-              <label className="season-picker">
-                <span className="sr-only">Season</span>
-                <select
-                  value={season}
-                  onChange={(event) => pickSeason(event.target.value)}
-                >
-                  {seasons.map((number) => (
-                    <option key={number} value={number}>
-                      Season {number}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <p className="episode-count">
-              {seasonEpisodes.length} episode
-              {seasonEpisodes.length === 1 ? "" : "s"}
-            </p>
-            <ul className="episode-list">
-              {seasonEpisodes.map((video) => (
-                <li key={`${video.season}-${video.number}`}>
-                  <button
-                    type="button"
-                    className={`episode${
-                      video.number === episode ? " is-current" : ""
-                    }`}
-                    onClick={() => pickEpisode(video.number)}
-                  >
-                    <span className="ep-number">
-                      {String(video.number).padStart(2, "0")}
-                    </span>
-                    <span className="ep-name">
-                      {video.name || `Episode ${video.number}`}
-                    </span>
-                    <span className="ep-play" aria-hidden="true">
-                      <PlayIcon />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        ) : null}
-      </div>
-
-      <div className="player-more">
-        <Shelf
-          title="More like this"
-          items={related.items}
-          status={related.status}
-          emptyMessage="No similar titles were found."
-          onOpen={onOpen}
-          onRetry={() => setRelatedAttempt((value) => value + 1)}
-          progressFor={progressFor}
-          index={1}
-        />
       </div>
     </main>
   );

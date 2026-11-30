@@ -435,7 +435,7 @@ export default function App() {
         Skip to content
       </a>
 
-      <Header
+      {!player ? <Header
         filter={filter}
         onFilter={changeFilter}
         query={input}
@@ -456,7 +456,7 @@ export default function App() {
         installAvailable={Boolean(installPrompt)}
         installed={installed}
         onInstall={installApp}
-      />
+      /> : null}
 
       {player ? (
         <Suspense
@@ -560,7 +560,7 @@ export default function App() {
         </main>
       )}
 
-      <WordmarkFooter
+      {!player ? <WordmarkFooter
         name="math_class:network"
         legalName="math_class network"
         year={2026}
@@ -590,7 +590,7 @@ export default function App() {
           },
         ]}
         credit={{ label: "mathclass.uk", href: "https://mathclass.uk" }}
-      />
+      /> : null}
 
       {toast ? (
         <div className="app-toast" role="status">
