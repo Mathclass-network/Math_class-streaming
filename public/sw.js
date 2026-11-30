@@ -1,9 +1,10 @@
-/* math_class:network service worker — offline shell + cached catalog */
-const VERSION = "v1";
+/* math_class:network service worker — offline shell + cached catalog + saved covers */
+const VERSION = "v2";
 const SHELL_CACHE = `mcn-shell-${VERSION}`;
 const RUNTIME_CACHE = `mcn-runtime-${VERSION}`;
 const API_CACHE = `mcn-api-${VERSION}`;
-const KEEP = [SHELL_CACHE, RUNTIME_CACHE, API_CACHE];
+const COVERS_CACHE = `mcn-covers-${VERSION}`;
+const KEEP = [SHELL_CACHE, RUNTIME_CACHE, API_CACHE, COVERS_CACHE];
 
 const SHELL_URLS = [
   "/",
@@ -16,6 +17,13 @@ const SHELL_URLS = [
 ];
 
 const CATALOG_HOST = "v3-cinemeta.strem.io";
+const IMAGE_HOSTS = [
+  "images.metahub.space",
+  "episodes.metahub.space",
+  "m.media-amazon.com",
+  "image.tmdb.org",
+  "ia.media-imdb.com",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -56,8 +64,8 @@ async function networkFirst(request, cacheName) {
   }
 }
 
-async function cacheFirst(request) {
-  const cache = await caches.open(RUNTIME_CACHE);
+async function cacheFirst(request, cacheName = RUNTIME_CACHE) {
+  const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
@@ -67,8 +75,24 @@ async function cacheFirst(request) {
   return response;
 }
 
-async function staleWhileRevalidate(request) {
-  const cache = await caches.open(RUNTIME_CACHE);
+async function handleCover(request) {
+  const cache = await caches.open(COVERS_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  try {
+    const response = await fetch(request);
+    if (response && (response.ok || response.type === "opaque")) {
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch (error) {
+    if (cached) return cached;
+    throw error;
+  }
+}
+
+async function staleWhileRevalidate(request, cacheName = RUNTIME_CACHE) {
+  const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   const network = fetch(request)
     .then((response) => {
@@ -100,6 +124,12 @@ async function handleNavigation(request) {
   }
 }
 
+function isCoverRequest(request, url) {
+  if (request.destination === "image") return true;
+  if (IMAGE_HOSTS.some((host) => url.hostname.includes(host))) return true;
+  return /\.(jpe?g|png|webp|avif|svg|gif)(\?.*)?$/i.test(url.pathname);
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -119,16 +149,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Cover image saving & caching
+  if (isCoverRequest(request, url)) {
+    event.respondWith(handleCover(request));
+    return;
+  }
+
   if (url.origin === self.location.origin) {
     if (
       url.pathname.startsWith("/assets/") ||
       url.pathname.startsWith("/icons/") ||
       url.pathname === "/app-icon.svg"
     ) {
-      event.respondWith(cacheFirst(request));
+      event.respondWith(cacheFirst(request, RUNTIME_CACHE));
       return;
     }
-    event.respondWith(staleWhileRevalidate(request));
+    event.respondWith(staleWhileRevalidate(request, RUNTIME_CACHE));
     return;
   }
 
@@ -141,6 +177,6 @@ self.addEventListener("fetch", (event) => {
     url.hostname === "fonts.googleapis.com" ||
     url.hostname === "fonts.gstatic.com"
   ) {
-    event.respondWith(staleWhileRevalidate(request));
+    event.respondWith(staleWhileRevalidate(request, RUNTIME_CACHE));
   }
 });

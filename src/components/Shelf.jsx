@@ -26,7 +26,6 @@ export default function Shelf({
   action,
   metaText,
   onRetry,
-  progressFor,
   index = 0,
 }) {
   const [remote, setRemote] = useState({
@@ -35,11 +34,37 @@ export default function Shelf({
   });
   const [count, setCount] = useState(PAGE_SIZE);
   const [attempt, setAttempt] = useState(0);
+  const [isVisible, setIsVisible] = useState(() => !def || index < 2);
   const shelfRef = useRef(null);
+  const rowRef = useRef(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
+  // Load only when approaching the viewport for shelves further down the page
   useEffect(() => {
-    if (!def) return undefined;
+    if (!def || isVisible) return undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      setIsVisible(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "350px 0px" }
+    );
+
+    const target = rowRef.current;
+    if (target) observer.observe(target);
+
+    return () => observer.disconnect();
+  }, [def, isVisible]);
+
+  useEffect(() => {
+    if (!def || !isVisible) return undefined;
 
     let alive = true;
     setCount(PAGE_SIZE);
@@ -64,9 +89,9 @@ export default function Shelf({
     return () => {
       alive = false;
     };
-  }, [def, attempt]);
+  }, [def, isVisible, attempt]);
 
-  const currentStatus = def ? remote.status : status;
+  const currentStatus = def ? (isVisible ? remote.status : "loading") : status;
   const pool = def ? remote.items : items || [];
   const list = def ? pool.slice(0, count) : pool;
   const hasMore = Boolean(def) && count < pool.length;
@@ -105,12 +130,17 @@ export default function Shelf({
   };
 
   const retry = () => {
-    if (def) setAttempt((value) => value + 1);
-    else onRetry?.();
+    if (def) {
+      setIsVisible(true);
+      setAttempt((value) => value + 1);
+    } else {
+      onRetry?.();
+    }
   };
 
   return (
     <section
+      ref={rowRef}
       className="row"
       data-type={def?.type || "mixed"}
       style={{ "--i": index }}
@@ -175,7 +205,6 @@ export default function Shelf({
                 meta={meta}
                 onOpen={onOpen}
                 metaText={metaText ? metaText(meta) : ""}
-                progress={progressFor?.(meta) || null}
               />
             ))
           : null}

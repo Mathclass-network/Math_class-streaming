@@ -12,7 +12,6 @@ export const PLAYER_THEMES = [
 export const DEFAULT_SETTINGS = {
   proxyPlayer: true,
   autoplay: true,
-  rememberProgress: true,
   reduceMotion: false,
   playerTheme: "amber",
   source: "cinesrc",
@@ -34,10 +33,6 @@ export function readSettings() {
         typeof parsed?.autoplay === "boolean"
           ? parsed.autoplay
           : DEFAULT_SETTINGS.autoplay,
-      rememberProgress:
-        typeof parsed?.rememberProgress === "boolean"
-          ? parsed.rememberProgress
-          : DEFAULT_SETTINGS.rememberProgress,
       reduceMotion:
         typeof parsed?.reduceMotion === "boolean"
           ? parsed.reduceMotion

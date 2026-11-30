@@ -1,12 +1,58 @@
 const API = "https://v3-cinemeta.strem.io";
-const TIMEOUT_MS = 12000;
+const TIMEOUT_MS = 14000;
+const CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes
 
-// Rows and shelves often ask for the same catalog; share one request per path
-// and drop failed entries so a retry can try again.
+// In-memory cache for fast instant switches
+const memoryCache = new Map();
+
+// Inflight requests map to deduplicate parallel requests
 const inflight = new Map();
 
-// A hung catalog request used to leave a shelf spinning forever; time it out so
-// the shelf can show its retry instead.
+function getStorageCache(path) {
+  if (typeof window === "undefined" || !window.sessionStorage) return null;
+  try {
+    const raw = window.sessionStorage.getItem(`mcn_cat_${path}`);
+    if (!raw) return null;
+    const entry = JSON.parse(raw);
+    if (Date.now() - entry.time < CACHE_TTL_MS) {
+      return entry.data;
+    }
+  } catch {
+    // SessionStorage might be disabled in strict privacy modes
+  }
+  return null;
+}
+
+function setStorageCache(path, data) {
+  if (typeof window === "undefined" || !window.sessionStorage) return;
+  try {
+    window.sessionStorage.setItem(
+      `mcn_cat_${path}`,
+      JSON.stringify({ time: Date.now(), data })
+    );
+  } catch {
+    // Storage quota might be exceeded
+  }
+}
+
+function getCached(path) {
+  const mem = memoryCache.get(path);
+  if (mem && Date.now() - mem.time < CACHE_TTL_MS) {
+    return mem.data;
+  }
+  const stored = getStorageCache(path);
+  if (stored) {
+    memoryCache.set(path, { time: Date.now(), data: stored });
+    return stored;
+  }
+  return null;
+}
+
+function saveCache(path, data) {
+  memoryCache.set(path, { time: Date.now(), data });
+  setStorageCache(path, data);
+}
+
 function requestOptions() {
   const options = { headers: { accept: "application/json" } };
   if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) {
@@ -15,22 +61,47 @@ function requestOptions() {
   return options;
 }
 
+async function fetchWithRetry(path, retries = 1) {
+  try {
+    const response = await fetch(`${API}${path}`, requestOptions());
+    if (!response.ok) {
+      throw new Error(`Cinemeta responded ${response.status}`);
+    }
+    const data = await response.json();
+    saveCache(path, data);
+    return data;
+  } catch (error) {
+    // If we have any cached version (even stale), return it as a resilient fallback
+    const fallback = memoryCache.get(path)?.data || getStorageCache(path);
+    if (fallback) {
+      return fallback;
+    }
+    if (retries > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      return fetchWithRetry(path, retries - 1);
+    }
+    throw error;
+  }
+}
+
 function request(path) {
-  const cached = inflight.get(path);
-  if (cached) return cached;
-  const pending = fetch(`${API}${path}`, requestOptions())
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`Cinemeta responded ${response.status}`);
-      }
-      return response.json();
-    })
+  const cached = getCached(path);
+  if (cached) return Promise.resolve(cached);
+
+  const pending = inflight.get(path);
+  if (pending) return pending;
+
+  const requestPromise = fetchWithRetry(path)
     .catch((error) => {
       inflight.delete(path);
       throw error;
+    })
+    .finally(() => {
+      inflight.delete(path);
     });
-  inflight.set(path, pending);
-  return pending;
+
+  inflight.set(path, requestPromise);
+  return requestPromise;
 }
 
 function scoreOf(meta) {
@@ -39,7 +110,10 @@ function scoreOf(meta) {
     String(meta?.releaseInfo || meta?.year || "").match(/\d{4}/)?.[0] || "0",
     10
   );
-  return { rating: Number.isFinite(rating) ? rating : 0, year: Number.isFinite(year) ? year : 0 };
+  return {
+    rating: Number.isFinite(rating) ? rating : 0,
+    year: Number.isFinite(year) ? year : 0,
+  };
 }
 
 export const catalog = {
@@ -67,7 +141,6 @@ export const catalog = {
 
     const picks = [];
     const seen = new Set();
-    // Start past the headlines so the billboard is not the same as row one.
     for (let offset = 6; offset < 48 && picks.length < limit; offset += 1) {
       for (const pool of pools) {
         const meta = pool[offset];
@@ -111,8 +184,6 @@ export const catalog = {
       .map((entry) => entry.meta);
   },
 
-  // Neighbours for the "More like this" shelf: the title's genres first, then
-  // the rest of its format, then a few of the other format for variety.
   async related(meta, limit = 14) {
     const type = meta?.type === "series" ? "series" : "movie";
     const other = type === "series" ? "movie" : "series";

@@ -31,8 +31,6 @@ export default function Header({
   onWatchlist,
   settings,
   onUpdateSetting,
-  progressCount = 0,
-  onClearProgress,
   installAvailable = false,
   installed = false,
   onInstall,
@@ -381,8 +379,6 @@ export default function Header({
             onClearRecent={onClearRecent}
             settings={settings}
             onUpdateSetting={onUpdateSetting}
-            progressCount={progressCount}
-            onClearProgress={onClearProgress}
             installAvailable={installAvailable}
             installed={installed}
             onInstall={onInstall}

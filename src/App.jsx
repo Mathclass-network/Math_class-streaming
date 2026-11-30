@@ -6,16 +6,13 @@ import SearchResults from "./components/SearchResults.jsx";
 import Shelf from "./components/Shelf.jsx";
 import TopTen from "./components/TopTen.jsx";
 import WatchlistView from "./components/WatchlistView.jsx";
+import SectionErrorBoundary from "./components/SectionErrorBoundary.jsx";
 import { BookmarkIcon } from "./components/Icons.jsx";
 import { catalog } from "./lib/catalog.js";
 import { CHAT_URL, GAMES_URL, HERO, ROWS } from "./lib/constants.js";
 import { relativeTime } from "./lib/format.js";
 import { readHistory, recordHistory, writeHistory } from "./lib/history.js";
 import { parseTitlePath, titlePath } from "./lib/routes.js";
-import {
-  clearProgress as clearAllProgress,
-  readProgress,
-} from "./lib/progress.js";
 import {
   applySettings,
   readSettings,
@@ -44,7 +41,6 @@ export default function App() {
   const [heroAttempt, setHeroAttempt] = useState(0);
   const [recent, setRecent] = useState(readHistory);
   const [watchlist, setWatchlist] = useState(readWatchlist);
-  const [progress, setProgress] = useState(readProgress);
   const [settings, setSettings] = useState(readSettings);
   const [toast, setToast] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(
@@ -244,27 +240,7 @@ export default function App() {
     [notify, watchlist]
   );
 
-  const progressFor = useCallback(
-    (meta) => {
-      if (!meta) return null;
-      const base = `${meta.type || "movie"}-${meta.id || meta.imdb_id || ""}`;
-      const direct = progress[base];
-      if (direct) return direct;
-      let best = null;
-      for (const [key, entry] of Object.entries(progress)) {
-        if (!key.startsWith(`${base}-s`)) continue;
-        if (!best || (entry.updatedAt || 0) > (best.updatedAt || 0)) {
-          best = entry;
-        }
-      }
-      return best;
-    },
-    [progress]
-  );
 
-  const refreshProgress = useCallback(() => {
-    setProgress(readProgress());
-  }, []);
 
   const retryHero = useCallback(() => setHeroAttempt((value) => value + 1), []);
 
@@ -272,12 +248,7 @@ export default function App() {
     setSettings((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  const resetProgress = useCallback(() => {
-    if (!window.confirm("Reset every saved playback position?")) return;
-    clearAllProgress();
-    setProgress({});
-    notify("Playback progress cleared");
-  }, [notify]);
+
 
   const installApp = useCallback(async () => {
     const prompt = window.__pwaInstallPrompt;
@@ -451,8 +422,6 @@ export default function App() {
         onWatchlist={showWatchlist}
         settings={settings}
         onUpdateSetting={updateSetting}
-        progressCount={Object.keys(progress).length}
-        onClearProgress={resetProgress}
         installAvailable={Boolean(installPrompt)}
         installed={installed}
         onInstall={installApp}
@@ -472,89 +441,86 @@ export default function App() {
             meta={player.meta}
             autoplay={player.autoplay}
             onBack={closePlayer}
-            saved={saved(player.meta)}
-            onToggleSave={toggleSave}
             settings={settings}
-            onProgressSaved={refreshProgress}
             onPickSource={(id) => updateSetting("source", id)}
-            onOpen={openPlayer}
-            progressFor={progressFor}
           />
         </Suspense>
       ) : search ? (
-        <SearchResults
-          search={search}
-          onOpen={openPlayer}
-          onClear={clearSearch}
-          onRetry={() => submitSearch(search.query)}
-          isSaved={saved}
-          onToggleSave={toggleSave}
-          progressFor={progressFor}
-        />
+        <SectionErrorBoundary title="Search results">
+          <SearchResults
+            search={search}
+            onOpen={openPlayer}
+            onClear={clearSearch}
+            onRetry={() => submitSearch(search.query)}
+          />
+        </SectionErrorBoundary>
       ) : view === "watchlist" ? (
-        <WatchlistView
-          items={watchlist}
-          onOpen={openPlayer}
-          onToggleSave={toggleSave}
-          onBrowse={browse}
-          progressFor={progressFor}
-        />
+        <SectionErrorBoundary title="Your watchlist">
+          <WatchlistView
+            items={watchlist}
+            onOpen={openPlayer}
+            onBrowse={browse}
+          />
+        </SectionErrorBoundary>
       ) : (
         <main id="main" className="view-enter">
-          <Hero
-            meta={hero.meta}
-            status={hero.status}
-            index={heroIndex}
-            count={hero.pool.length}
-            onPlay={(meta) => openPlayer(meta, true)}
-            onDetails={(meta) => openPlayer(meta, false)}
-            onRetry={retryHero}
-          />
+          <SectionErrorBoundary title="Featured spotlight" onRetry={retryHero}>
+            <Hero
+              meta={hero.meta}
+              status={hero.status}
+              index={heroIndex}
+              count={hero.pool.length}
+              onPlay={(meta) => openPlayer(meta, true)}
+              onDetails={(meta) => openPlayer(meta, false)}
+              onRetry={retryHero}
+            />
+          </SectionErrorBoundary>
+
           <div className="rows">
             {filter === "all" ? (
-              <TopTen
-                index={0}
-                onOpen={openPlayer}
-                isSaved={saved}
-                onToggleSave={toggleSave}
-                progressFor={progressFor}
-              />
+              <SectionErrorBoundary title="Top 10 today" index={0}>
+                <TopTen
+                  index={0}
+                  onOpen={openPlayer}
+                />
+              </SectionErrorBoundary>
             ) : null}
 
             {filter === "all" && recent.length > 0 ? (
-              <Shelf
-                title="Recently watched"
-                items={recent}
-                onOpen={openPlayer}
-                isSaved={saved}
-                onToggleSave={toggleSave}
-                progressFor={progressFor}
-                index={1}
-                metaText={(item) => `Watched ${relativeTime(item.watchedAt)}`}
-                action={
-                  <button
-                    type="button"
-                    className="row-clear"
-                    onClick={clearRecent}
-                  >
-                    Clear history
-                  </button>
-                }
-              />
+              <SectionErrorBoundary title="Recently watched" index={1}>
+                <Shelf
+                  title="Recently watched"
+                  items={recent}
+                  onOpen={openPlayer}
+                  index={1}
+                  metaText={(item) => `Watched ${relativeTime(item.watchedAt)}`}
+                  action={
+                    <button
+                      type="button"
+                      className="row-clear"
+                      onClick={clearRecent}
+                    >
+                      Clear history
+                    </button>
+                  }
+                />
+              </SectionErrorBoundary>
             ) : null}
 
             {visibleRows.map((row, index) => (
-              <Shelf
+              <SectionErrorBoundary
                 key={row.key}
                 title={row.title}
-                note={row.note}
-                def={row}
-                onOpen={openPlayer}
-                isSaved={saved}
-                onToggleSave={toggleSave}
-                progressFor={progressFor}
                 index={index + (filter === "all" ? 2 : 1)}
-              />
+              >
+                <Shelf
+                  title={row.title}
+                  note={row.note}
+                  def={row}
+                  onOpen={openPlayer}
+                  index={index + (filter === "all" ? 2 : 1)}
+                />
+              </SectionErrorBoundary>
             ))}
           </div>
         </main>
