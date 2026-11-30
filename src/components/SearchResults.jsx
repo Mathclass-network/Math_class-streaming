@@ -5,6 +5,7 @@ export default function SearchResults({
   onOpen,
   onClear,
   onRetry,
+  progressFor,
 }) {
   return (
     <main id="main" className="search-results view-enter">
@@ -15,6 +16,7 @@ export default function SearchResults({
         status={search.status}
         onOpen={onOpen}
         onRetry={onRetry}
+        progressFor={progressFor}
         emptyMessage={`No matches for “${search.query}”. Try a different title.`}
         action={
           <button type="button" className="row-clear" onClick={onClear}>

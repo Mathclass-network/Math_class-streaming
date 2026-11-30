@@ -52,6 +52,8 @@ export default function SettingsModal({
   onClearRecent,
   settings,
   onUpdateSetting,
+  progressCount = 0,
+  onClearProgress,
   installAvailable = false,
   installed = false,
   onInstall,
@@ -203,6 +205,17 @@ export default function SettingsModal({
               />
             </Row>
 
+            <Row
+              title="Remember progress"
+              desc="Save where you stopped, to the minute, and resume there next time."
+            >
+              <Toggle
+                checked={settings.rememberProgress !== false}
+                onChange={(value) => onUpdateSetting("rememberProgress", value)}
+                label="Remember playback progress"
+              />
+            </Row>
+
 
 
             <div className="settings-subblock">
@@ -295,6 +308,25 @@ export default function SettingsModal({
               ) : null}
             </Row>
 
+            <Row
+              title="Playback progress"
+              desc={
+                progressCount > 0
+                  ? `${progressCount} title${progressCount === 1 ? "" : "s"} with a saved position, stored on this device.`
+                  : "No saved playback positions yet."
+              }
+            >
+              {progressCount > 0 && onClearProgress ? (
+                <button
+                  type="button"
+                  className="settings-danger-btn"
+                  onClick={onClearProgress}
+                >
+                  Reset
+                </button>
+              ) : null}
+            </Row>
+
           </section>
 
           <section className="settings-group" aria-labelledby="settings-app">
@@ -305,7 +337,7 @@ export default function SettingsModal({
               title={installed ? "App installed" : "Install math_class:network"}
               desc={
                 installed
-                  ? "It opens like a normal app, works offline and keeps your watchlist."
+                  ? "It opens like a normal app, works offline and keeps your list and progress."
                   : "Add it to your device for full-screen playback, offline shell and one-tap access."
               }
             >

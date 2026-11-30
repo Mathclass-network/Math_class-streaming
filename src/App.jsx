@@ -14,6 +14,10 @@ import { relativeTime } from "./lib/format.js";
 import { readHistory, recordHistory, writeHistory } from "./lib/history.js";
 import { parseTitlePath, titlePath } from "./lib/routes.js";
 import {
+  clearProgress as clearAllProgress,
+  readProgress,
+} from "./lib/progress.js";
+import {
   applySettings,
   readSettings,
   writeSettings,
@@ -41,6 +45,7 @@ export default function App() {
   const [heroAttempt, setHeroAttempt] = useState(0);
   const [recent, setRecent] = useState(readHistory);
   const [watchlist, setWatchlist] = useState(readWatchlist);
+  const [progress, setProgress] = useState(readProgress);
   const [settings, setSettings] = useState(readSettings);
   const [toast, setToast] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(
@@ -244,9 +249,39 @@ export default function App() {
 
   const retryHero = useCallback(() => setHeroAttempt((value) => value + 1), []);
 
+  const progressFor = useCallback(
+    (meta) => {
+      if (!meta) return null;
+      const base = `${meta.type || "movie"}-${meta.id || meta.imdb_id || ""}`;
+      const direct = progress[base];
+      if (direct) return direct;
+      let best = null;
+      for (const [key, entry] of Object.entries(progress)) {
+        if (!key.startsWith(`${base}-s`)) continue;
+        if (!best || (entry.updatedAt || 0) > (best.updatedAt || 0)) {
+          best = entry;
+        }
+      }
+      return best;
+    },
+    [progress]
+  );
+
+  const refreshProgress = useCallback(() => {
+    setProgress(readProgress());
+    setRecent(readHistory());
+  }, []);
+
   const updateSetting = useCallback((key, value) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
   }, []);
+
+  const resetProgress = useCallback(() => {
+    if (!window.confirm("Reset every saved playback position?")) return;
+    clearAllProgress();
+    setProgress({});
+    notify("Playback progress cleared");
+  }, [notify]);
 
 
 
@@ -422,6 +457,8 @@ export default function App() {
         onWatchlist={showWatchlist}
         settings={settings}
         onUpdateSetting={updateSetting}
+        progressCount={Object.keys(progress).length}
+        onClearProgress={resetProgress}
         installAvailable={Boolean(installPrompt)}
         installed={installed}
         onInstall={installApp}
@@ -442,6 +479,7 @@ export default function App() {
             autoplay={player.autoplay}
             onBack={closePlayer}
             settings={settings}
+            onProgressSaved={refreshProgress}
             onPickSource={(id) => updateSetting("source", id)}
           />
         </Suspense>
@@ -452,6 +490,7 @@ export default function App() {
             onOpen={openPlayer}
             onClear={clearSearch}
             onRetry={() => submitSearch(search.query)}
+            progressFor={progressFor}
           />
         </SectionErrorBoundary>
       ) : view === "watchlist" ? (
@@ -460,6 +499,7 @@ export default function App() {
             items={watchlist}
             onOpen={openPlayer}
             onBrowse={browse}
+            progressFor={progressFor}
           />
         </SectionErrorBoundary>
       ) : (
@@ -482,6 +522,7 @@ export default function App() {
                 <TopTen
                   index={0}
                   onOpen={openPlayer}
+                  progressFor={progressFor}
                 />
               </SectionErrorBoundary>
             ) : null}
@@ -494,6 +535,7 @@ export default function App() {
                   onOpen={openPlayer}
                   index={1}
                   metaText={(item) => `Watched ${relativeTime(item.watchedAt)}`}
+                  progressFor={progressFor}
                   action={
                     <button
                       type="button"
@@ -518,6 +560,7 @@ export default function App() {
                   note={row.note}
                   def={row}
                   onOpen={openPlayer}
+                  progressFor={progressFor}
                   index={index + (filter === "all" ? 2 : 1)}
                 />
               </SectionErrorBoundary>

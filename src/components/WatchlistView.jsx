@@ -1,7 +1,7 @@
 import { BookmarkIcon, ChevronLeft } from "./Icons.jsx";
 import Tile from "./Tile.jsx";
 
-export default function WatchlistView({ items, onOpen, onBrowse }) {
+export default function WatchlistView({ items, onOpen, onBrowse, progressFor }) {
   return (
     <main id="main" className="watchlist view-enter">
       <header className="page-head">
@@ -27,6 +27,7 @@ export default function WatchlistView({ items, onOpen, onBrowse }) {
               key={`${meta.type || "movie"}-${meta.id}`}
               meta={meta}
               onOpen={onOpen}
+              progress={progressFor?.(meta) || null}
             />
           ))}
         </div>

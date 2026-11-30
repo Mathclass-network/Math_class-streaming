@@ -26,6 +26,7 @@ export default function Shelf({
   action,
   metaText,
   onRetry,
+  progressFor,
   index = 0,
 }) {
   const [remote, setRemote] = useState({
@@ -205,6 +206,7 @@ export default function Shelf({
                 meta={meta}
                 onOpen={onOpen}
                 metaText={metaText ? metaText(meta) : ""}
+                progress={progressFor?.(meta) || null}
               />
             ))
           : null}
