@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import AdBreak from "./components/AdBreak.jsx";
+import AdGate from "./components/AdGate.jsx";
 import Header from "./components/Header.jsx";
 import WordmarkFooter from "./components/WordmarkFooter.jsx";
 import Hero from "./components/Hero.jsx";
@@ -6,7 +8,6 @@ import SearchResults from "./components/SearchResults.jsx";
 import Shelf from "./components/Shelf.jsx";
 import TopTen from "./components/TopTen.jsx";
 import WatchlistView from "./components/WatchlistView.jsx";
-import SectionErrorBoundary from "./components/SectionErrorBoundary.jsx";
 import { BookmarkIcon } from "./components/Icons.jsx";
 import { catalog } from "./lib/catalog.js";
 import { CHAT_URL, GAMES_URL, HERO, ROWS } from "./lib/constants.js";
@@ -37,6 +38,8 @@ export default function App() {
   const [input, setInput] = useState("");
   const [search, setSearch] = useState(null);
   const [player, setPlayer] = useState(null);
+  // A clicked title waits behind the ad gate until the viewer continues.
+  const [gate, setGate] = useState(null);
   const [hero, setHero] = useState({
     status: "loading",
     meta: null,
@@ -173,7 +176,7 @@ export default function App() {
     autoplayRef.current = settings.autoplay;
   }, [settings.autoplay]);
 
-  const openPlayer = useCallback((meta, autoplay = true) => {
+  const playNow = useCallback((meta, autoplay = true) => {
     if (!meta) return;
     setRecent(recordHistory(meta));
     setPlayer({ meta, autoplay: Boolean(autoplay) && autoplayRef.current });
@@ -187,6 +190,21 @@ export default function App() {
     document.title = `${meta.name} — math_class:network`;
     window.scrollTo(0, 0);
   }, []);
+
+  // Every click on a show opens the ad first; continuing plays it.
+  const openPlayer = useCallback((meta, autoplay = true) => {
+    if (!meta) return;
+    setGate({ meta, autoplay });
+  }, []);
+
+  const continueToVideo = useCallback(() => {
+    if (!gate) return;
+    const pending = gate;
+    setGate(null);
+    playNow(pending.meta, pending.autoplay);
+  }, [gate, playNow]);
+
+  const dismissGate = useCallback(() => setGate(null), []);
 
   const closePlayer = useCallback(() => {
     setPlayer(null);
@@ -245,10 +263,6 @@ export default function App() {
     [notify, watchlist]
   );
 
-
-
-  const retryHero = useCallback(() => setHeroAttempt((value) => value + 1), []);
-
   const progressFor = useCallback(
     (meta) => {
       if (!meta) return null;
@@ -269,8 +283,9 @@ export default function App() {
 
   const refreshProgress = useCallback(() => {
     setProgress(readProgress());
-    setRecent(readHistory());
   }, []);
+
+  const retryHero = useCallback(() => setHeroAttempt((value) => value + 1), []);
 
   const updateSetting = useCallback((key, value) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -282,8 +297,6 @@ export default function App() {
     setProgress({});
     notify("Playback progress cleared");
   }, [notify]);
-
-
 
   const installApp = useCallback(async () => {
     const prompt = window.__pwaInstallPrompt;
@@ -362,7 +375,7 @@ export default function App() {
       const metas = topMovies?.metas || [];
       if (metas.length > 0) {
         const pick = metas[Math.floor(Math.random() * metas.length)];
-        openPlayer(pick, true);
+        playNow(pick, true);
         return;
       }
     } catch {}
@@ -373,13 +386,13 @@ export default function App() {
         const res = await catalog.browse(candidateRow);
         const metas = res?.metas || [];
         if (metas.length) {
-          openPlayer(metas[Math.floor(Math.random() * metas.length)], true);
+          playNow(metas[Math.floor(Math.random() * metas.length)], true);
           return;
         }
       } catch {}
     }
     notify("Could not pick a title just now. Try again in a moment.");
-  }, [notify, openPlayer]);
+  }, [notify, playNow]);
 
   const applyLocation = useCallback(async () => {
     const parsed = parseTitlePath(window.location.pathname);
@@ -441,7 +454,7 @@ export default function App() {
         Skip to content
       </a>
 
-      {!player ? <Header
+      <Header
         filter={filter}
         onFilter={changeFilter}
         query={input}
@@ -462,7 +475,7 @@ export default function App() {
         installAvailable={Boolean(installPrompt)}
         installed={installed}
         onInstall={installApp}
-      /> : null}
+      />
 
       {player ? (
         <Suspense
@@ -478,98 +491,99 @@ export default function App() {
             meta={player.meta}
             autoplay={player.autoplay}
             onBack={closePlayer}
+            saved={saved(player.meta)}
+            onToggleSave={toggleSave}
             settings={settings}
             onProgressSaved={refreshProgress}
             onPickSource={(id) => updateSetting("source", id)}
+            onOpen={openPlayer}
+            progressFor={progressFor}
           />
         </Suspense>
       ) : search ? (
-        <SectionErrorBoundary title="Search results">
-          <SearchResults
-            search={search}
-            onOpen={openPlayer}
-            onClear={clearSearch}
-            onRetry={() => submitSearch(search.query)}
-            progressFor={progressFor}
-          />
-        </SectionErrorBoundary>
+        <SearchResults
+          search={search}
+          onOpen={openPlayer}
+          onClear={clearSearch}
+          onRetry={() => submitSearch(search.query)}
+          isSaved={saved}
+          onToggleSave={toggleSave}
+          progressFor={progressFor}
+        />
       ) : view === "watchlist" ? (
-        <SectionErrorBoundary title="Your watchlist">
-          <WatchlistView
-            items={watchlist}
-            onOpen={openPlayer}
-            onBrowse={browse}
-            progressFor={progressFor}
-          />
-        </SectionErrorBoundary>
+        <WatchlistView
+          items={watchlist}
+          onOpen={openPlayer}
+          onToggleSave={toggleSave}
+          onBrowse={browse}
+          progressFor={progressFor}
+        />
       ) : (
         <main id="main" className="view-enter">
-          <SectionErrorBoundary title="Featured spotlight" onRetry={retryHero}>
-            <Hero
-              meta={hero.meta}
-              status={hero.status}
-              index={heroIndex}
-              count={hero.pool.length}
-              onPlay={(meta) => openPlayer(meta, true)}
-              onDetails={(meta) => openPlayer(meta, false)}
-              onRetry={retryHero}
-            />
-          </SectionErrorBoundary>
-
+          <Hero
+            meta={hero.meta}
+            status={hero.status}
+            index={heroIndex}
+            count={hero.pool.length}
+            onPlay={(meta) => openPlayer(meta, true)}
+            onDetails={(meta) => openPlayer(meta, false)}
+            onRetry={retryHero}
+          />
           <div className="rows">
             {filter === "all" ? (
-              <SectionErrorBoundary title="Top 10 today" index={0}>
-                <TopTen
-                  index={0}
-                  onOpen={openPlayer}
-                  progressFor={progressFor}
-                />
-              </SectionErrorBoundary>
+              <TopTen
+                index={0}
+                onOpen={openPlayer}
+                isSaved={saved}
+                onToggleSave={toggleSave}
+                progressFor={progressFor}
+              />
             ) : null}
 
             {filter === "all" && recent.length > 0 ? (
-              <SectionErrorBoundary title="Recently watched" index={1}>
-                <Shelf
-                  title="Recently watched"
-                  items={recent}
-                  onOpen={openPlayer}
-                  index={1}
-                  metaText={(item) => `Watched ${relativeTime(item.watchedAt)}`}
-                  progressFor={progressFor}
-                  action={
-                    <button
-                      type="button"
-                      className="row-clear"
-                      onClick={clearRecent}
-                    >
-                      Clear history
-                    </button>
-                  }
-                />
-              </SectionErrorBoundary>
+              <Shelf
+                title="Recently watched"
+                items={recent}
+                onOpen={openPlayer}
+                isSaved={saved}
+                onToggleSave={toggleSave}
+                progressFor={progressFor}
+                index={1}
+                metaText={(item) => `Watched ${relativeTime(item.watchedAt)}`}
+                action={
+                  <button
+                    type="button"
+                    className="row-clear"
+                    onClick={clearRecent}
+                  >
+                    Clear history
+                  </button>
+                }
+              />
             ) : null}
 
+            <AdBreak />
+
             {visibleRows.map((row, index) => (
-              <SectionErrorBoundary
+              <Shelf
                 key={row.key}
                 title={row.title}
+                note={row.note}
+                def={row}
+                onOpen={openPlayer}
+                isSaved={saved}
+                onToggleSave={toggleSave}
+                progressFor={progressFor}
                 index={index + (filter === "all" ? 2 : 1)}
-              >
-                <Shelf
-                  title={row.title}
-                  note={row.note}
-                  def={row}
-                  onOpen={openPlayer}
-                  progressFor={progressFor}
-                  index={index + (filter === "all" ? 2 : 1)}
-                />
-              </SectionErrorBoundary>
+              />
             ))}
+
+            <AdBreak />
           </div>
         </main>
       )}
 
-      {!player ? <WordmarkFooter
+      <WordmarkFooter
         name="math_class:network"
         legalName="math_class network"
         year={2026}
@@ -599,7 +613,15 @@ export default function App() {
           },
         ]}
         credit={{ label: "mathclass.uk", href: "https://mathclass.uk" }}
-      /> : null}
+      />
+
+      {gate ? (
+        <AdGate
+          meta={gate.meta}
+          onContinue={continueToVideo}
+          onDismiss={dismissGate}
+        />
+      ) : null}
 
       {toast ? (
         <div className="app-toast" role="status">
