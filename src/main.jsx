@@ -10,6 +10,7 @@ import "./styles/editorial.css";
 import "./styles/polish.css";
 import "./styles/footer.css";
 import "./styles/refine.css";
+import "./styles/ads.css";
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
