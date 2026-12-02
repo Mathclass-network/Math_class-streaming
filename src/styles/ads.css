@@ -1,0 +1,184 @@
+/* ==========================================================================
+   Sponsored placements — the BidVertiser rows between the shelves and the ad
+   gate that stands between a click and playback.
+   ========================================================================== */
+
+.ad-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ad-label,
+.ad-gate-kicker {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.ad-row-slot {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.018);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.ad-slot-host {
+  position: relative;
+  width: 100%;
+  min-height: 1px;
+}
+
+/* The vendor injects its own table and images; keep them inside the strip. */
+.ad-slot-host img,
+.ad-slot-host iframe,
+.ad-slot-host table {
+  max-width: 100%;
+}
+
+/* The gate --------------------------------------------------------------- */
+
+.ad-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.ad-gate-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 4, 6, 0.74);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: navFadeIn 160ms ease-out;
+}
+
+.ad-gate-panel {
+  position: relative;
+  width: min(640px, 100%);
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  padding: clamp(20px, 3.4vw, 30px);
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      120% 90% at 50% 0%,
+      rgba(233, 181, 99, 0.08),
+      transparent 60%
+    ),
+    #101014;
+  box-shadow: 0 44px 90px -40px rgba(0, 0, 0, 0.95);
+  animation: adGateIn 220ms var(--ease) both;
+}
+
+@keyframes adGateIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ad-gate-title {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.4vw, 34px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.012em;
+}
+
+.ad-gate-copy {
+  max-width: 52ch;
+  margin: 10px 0 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.ad-gate-copy strong {
+  font-weight: 500;
+  color: #ddd6c8;
+}
+
+.ad-gate-slot {
+  min-height: 150px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.ad-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.ad-gate-continue {
+  height: 46px;
+  padding: 0 26px;
+  font-weight: 600;
+}
+
+.ad-gate-back {
+  height: 38px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-2);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 150ms var(--ease);
+}
+.ad-gate-back:hover {
+  color: var(--text);
+}
+
+@media (max-width: 720px) {
+  .ad-gate {
+    place-items: end center;
+    padding: 12px;
+  }
+  .ad-gate-panel {
+    max-height: calc(100dvh - 24px);
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+    border-radius: 16px;
+  }
+  .ad-gate-slot {
+    min-height: 130px;
+  }
+  .ad-gate-actions {
+    margin-top: 16px;
+  }
+  .ad-gate-continue {
+    width: 100%;
+  }
+  .ad-row-slot {
+    padding: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-gate-panel,
+  .ad-gate-backdrop {
+    animation: none;
+  }
+}
