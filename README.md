@@ -81,4 +81,4 @@ The app does not host video files. Metadata, artwork, analytics, advertising, an
 <p align="center">
   Part of the <a href="https://mathclass.uk">math_class network</a> · Built with care.
 </p>
-````
+
