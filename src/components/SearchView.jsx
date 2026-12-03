@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { SearchIcon, XIcon } from "./Icons.jsx";
 import SearchResults from "./SearchResults.jsx";
+import AdBreak from "./AdBreak.jsx";
 
 // A page that is just a search bar, with results filling in underneath.
 export default function SearchView({
@@ -86,9 +87,12 @@ export default function SearchView({
           progressFor={progressFor}
         />
       ) : (
-        <p className="search-view-hint">
-          Start typing to find a movie, show or actor.
-        </p>
+        <>
+          <p className="search-view-hint">
+            Start typing to find a movie, show or actor.
+          </p>
+          <AdBreak />
+        </>
       )}
     </main>
   );

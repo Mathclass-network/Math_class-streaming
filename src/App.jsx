@@ -705,7 +705,7 @@ export default function App() {
                   progressFor={progressFor}
                   index={index + (filter === "all" ? 2 : 1)}
                 />
-                {(index + 1) % 4 === 0 ? <AdBreak /> : null}
+                {(index + 1) % 2 === 0 ? <AdBreak /> : null}
               </Fragment>
             ))}
 

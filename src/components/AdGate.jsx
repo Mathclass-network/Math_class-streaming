@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import AdSlot from "./AdSlot.jsx";
+import BannerAd from "./BannerAd.jsx";
 import Portal from "./Portal.jsx";
 import { PlayIcon } from "./Icons.jsx";
 
@@ -61,26 +62,24 @@ export default function AdGate({ meta, onContinue, onDismiss }) {
       >
         <div className="ad-gate-backdrop" onClick={onDismiss} aria-hidden="true" />
         <div className="ad-gate-panel" ref={panelRef}>
-          <p className="ad-gate-kicker">Advertisement</p>
-          <h2 className="ad-gate-title" id="ad-gate-title">
-            {isSeries ? "Your episode is ready" : "Your film is ready"}
-          </h2>
-          <p className="ad-gate-copy">
-            <strong>{meta?.name}</strong> plays on the next screen. This ad is
-            what keeps every title free to watch.
-          </p>
-
-          <div className="ad-gate-slot">
-            <AdSlot cols={3} mobileCols={2} imageWidth={260} />
+          <div className="ad-gate-head">
+            <span className="ad-gate-kicker">Ad</span>
+            <h2 className="ad-gate-title" id="ad-gate-title">
+              {meta?.name || (isSeries ? "Your episode" : "Your film")}
+            </h2>
           </div>
-          <div className="ad-gate-slot">
-            <AdSlot rows={2} cols={4} mobileCols={2} imageWidth={200} />
+
+          <div className="ad-gate-ads">
+            <BannerAd className="ad-gate-banner" />
+            <div className="ad-gate-slot">
+              <AdSlot cols={2} mobileCols={2} imageWidth={160} />
+            </div>
           </div>
 
           <div className="ad-gate-actions">
             <button
               type="button"
-              className="btn btn-primary ad-gate-continue"
+              className="ad-gate-continue"
               ref={continueRef}
               onClick={onContinue}
             >
@@ -88,7 +87,7 @@ export default function AdGate({ meta, onContinue, onDismiss }) {
               Continue to video
             </button>
             <button type="button" className="ad-gate-back" onClick={onDismiss}>
-              Back to browse
+              Back
             </button>
           </div>
         </div>
