@@ -116,6 +116,48 @@ function scoreOf(meta) {
   };
 }
 
+// Cinemeta carries no people, so actors come from TVMaze's keyless people
+// search. Results are cached briefly: search now runs on every keystroke.
+const PEOPLE_API = "https://api.tvmaze.com";
+const peopleCache = new Map();
+
+function birthYear(birthday) {
+  const match = String(birthday || "").match(/\d{4}/);
+  return match ? `b. ${match[0]}` : "";
+}
+
+async function searchPeople(query) {
+  const key = query.trim().toLowerCase();
+  if (!key) return [];
+  const cached = peopleCache.get(key);
+  if (cached && Date.now() - cached.time < CACHE_TTL_MS) return cached.data;
+
+  const response = await fetch(
+    `${PEOPLE_API}/search/people?q=${encodeURIComponent(query.trim())}`,
+    requestOptions()
+  );
+  if (!response.ok) {
+    throw new Error(`People search responded ${response.status}`);
+  }
+  const data = await response.json();
+  const people = (Array.isArray(data) ? data : [])
+    .map((entry) => entry?.person)
+    .filter((person) => person?.name)
+    .map((person) => ({
+      id: `person-${person.id}`,
+      name: person.name,
+      image: person.image?.medium || person.image?.original || "",
+      meta:
+        [person.country?.name, birthYear(person.birthday)]
+          .filter(Boolean)
+          .join(" · ") || "Actor",
+    }))
+    .slice(0, 12);
+
+  peopleCache.set(key, { time: Date.now(), data: people });
+  return people;
+}
+
 export const catalog = {
   meta(type, id) {
     if (!id) return Promise.reject(new Error("A title id is required"));
@@ -230,26 +272,38 @@ export const catalog = {
     return picks.slice(0, limit);
   },
 
+  // Movies, shows and actors in one call. One source failing never empties
+  // the whole page: the other rows still render.
   async search(query) {
-    const term = encodeURIComponent(query.trim());
+    const term = query.trim();
+    const encoded = encodeURIComponent(term);
     const results = await Promise.allSettled([
-      request(`/catalog/movie/top/search=${term}.json`),
-      request(`/catalog/series/top/search=${term}.json`),
+      request(`/catalog/movie/top/search=${encoded}.json`),
+      request(`/catalog/series/top/search=${encoded}.json`),
+      searchPeople(term),
     ]);
     if (results.every((result) => result.status === "rejected")) {
       throw new Error("Search is unavailable");
     }
 
-    const seen = new Set();
-    const metas = [];
-    for (const result of results) {
-      if (result.status !== "fulfilled") continue;
+    const titles = (result, type) => {
+      if (result.status !== "fulfilled") return [];
+      const seen = new Set();
+      const metas = [];
       for (const meta of result.value?.metas || []) {
-        if (!meta?.id || seen.has(meta.id)) continue;
-        seen.add(meta.id);
+        if (!meta?.id || !meta?.name) continue;
+        const key = `${meta.type || type}-${meta.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
         metas.push(meta);
       }
-    }
-    return metas;
+      return metas;
+    };
+
+    return {
+      movies: titles(results[0], "movie"),
+      shows: titles(results[1], "series"),
+      actors: results[2].status === "fulfilled" ? results[2].value : [],
+    };
   },
 };
