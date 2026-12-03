@@ -39,15 +39,28 @@ function upstreamFor(url) {
 }
 
 // Point URLs inside the proxied tag back at this Worker, so the widget's own
-// ad calls, creatives and beacons keep the same origin too.
-function rewriteBody(text, origin) {
+// ad calls, creatives and beacons keep the same origin too. The path stays
+// relative so it works on every hostname the Worker answers on.
+function rewriteBody(text) {
   return text.replace(
     /(?:https?:)?\/\/([a-z0-9.-]+)(?=[/"'\s?#\\]|$)/gi,
     (match, host) => {
       if (!hostAllowed(host)) return match;
-      return `${origin}/api/bidads/${host.toLowerCase()}`;
+      return `/api/bidads/${host.toLowerCase()}`;
     }
   );
+}
+
+// Bidvertiser's ad host serves an incomplete certificate chain. If the edge
+// refuses it, retry the same endpoint over plain HTTP instead of dropping the
+// ad; the browser only ever talks to this Worker.
+async function fetchUpstream(target, init) {
+  try {
+    return await fetch(target, init);
+  } catch (error) {
+    if (!target.startsWith("https://")) throw error;
+    return fetch(`http://${target.slice("https://".length)}`, init);
+  }
 }
 
 export default {
@@ -81,8 +94,8 @@ export default {
     // The tag script changes rarely, so let the edge cache it; zone config and
     // ad calls must always be live.
     const cache = caches.default;
-    // Key on the public URL: the rewritten body contains this site's origin, so
-    // two hostnames must not share an entry.
+    // Key on the public URL: zone config and ad calls are per-page, so two
+    // hostnames must not share an entry.
     const cacheKey = new Request(url.toString(), { method: "GET" });
     const cacheable = request.method === "GET" && url.pathname.includes("/tags/");
     if (cacheable) {
@@ -92,7 +105,7 @@ export default {
 
     let upstream;
     try {
-      upstream = await fetch(target, {
+      upstream = await fetchUpstream(target, {
         method: request.method,
         headers,
         body:
@@ -128,7 +141,7 @@ export default {
 
     const body =
       TEXT_TYPES.test(contentType) && upstream.ok
-        ? rewriteBody(await upstream.text(), url.origin)
+        ? rewriteBody(await upstream.text())
         : await upstream.arrayBuffer();
 
     const nullBody = upstream.status === 204 || upstream.status === 304;

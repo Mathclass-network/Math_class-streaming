@@ -32,13 +32,15 @@ function isTextType(contentType = "") {
 }
 
 // Point URLs inside the proxied tag back at this proxy, so the widget's own
-// ad calls, creatives and beacons keep the same origin too.
-function rewriteBody(text, origin) {
+// ad calls, creatives and beacons keep the same origin too. The path is
+// relative on purpose: the tag only ever runs inside a page on this site, and
+// a relative path survives whatever host a proxy or tunnel reports.
+function rewriteBody(text) {
   return text.replace(
     /(?:https?:)?\/\/([a-z0-9.-]+)(?=[/"'\s?#\\]|$)/gi,
     (match, host) => {
       if (!hostAllowed(host)) return match;
-      return `${origin}/api/bidads/${host.toLowerCase()}`;
+      return `/api/bidads/${host.toLowerCase()}`;
     }
   );
 }
@@ -56,17 +58,23 @@ function proxyHeaders(incoming = {}, host) {
   return headers;
 }
 
+// Bidvertiser's ad host serves an incomplete certificate chain: browsers repair
+// it themselves, Node refuses it. The same endpoints answer over plain HTTP,
+// so retry there instead of dropping the ad.
+async function fetchUpstream(url, init) {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (!url.startsWith("https://")) throw error;
+    return fetch(`http://${url.slice("https://".length)}`, init);
+  }
+}
+
 function requestBody(req) {
   if (req.method !== "POST") return undefined;
   if (typeof req.body === "string") return req.body;
   if (req.body && typeof req.body === "object") return JSON.stringify(req.body);
   return undefined;
-}
-
-function originOf(req) {
-  const proto = req.headers["x-forwarded-proto"] || "https";
-  const host = req.headers["x-forwarded-host"] || req.headers.host;
-  return host ? `${proto}://${host}` : "";
 }
 
 // Same-origin passthrough for the Bidvertiser tag: the widget script, its
@@ -84,7 +92,7 @@ export default async function handler(req, res) {
 
   let upstream;
   try {
-    upstream = await fetch(url, {
+    upstream = await fetchUpstream(url, {
       method: req.method,
       headers: proxyHeaders(req.headers, host),
       body,
@@ -116,7 +124,7 @@ export default async function handler(req, res) {
 
   const buffer = Buffer.from(await upstream.arrayBuffer());
   if (isTextType(contentType) && upstream.status === 200) {
-    res.end(rewriteBody(buffer.toString("utf8"), originOf(req)));
+    res.end(rewriteBody(buffer.toString("utf8")));
   } else {
     res.end(buffer);
   }
