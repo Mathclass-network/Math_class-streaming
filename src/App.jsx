@@ -1,4 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import AdBreak from "./components/AdBreak.jsx";
 import AdGate from "./components/AdGate.jsx";
 import Header from "./components/Header.jsx";
@@ -9,6 +17,7 @@ import Shelf from "./components/Shelf.jsx";
 import TopTen from "./components/TopTen.jsx";
 import WatchlistView from "./components/WatchlistView.jsx";
 import { BookmarkIcon } from "./components/Icons.jsx";
+import { openAdTab, shouldOpenAdTab } from "./lib/adclicks.js";
 import { catalog } from "./lib/catalog.js";
 import { CHAT_URL, GAMES_URL, HERO, ROWS } from "./lib/constants.js";
 import { relativeTime } from "./lib/format.js";
@@ -31,6 +40,8 @@ import {
 
 // The player is only needed once a title opens; keep it out of the first load.
 const PlayerView = lazy(() => import("./components/PlayerView.jsx"));
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 export default function App() {
   const [filter, setFilter] = useState("all");
@@ -60,6 +71,7 @@ export default function App() {
       window.navigator.standalone === true
   );
   const searchToken = useRef(0);
+  const searchTimer = useRef(0);
   const toastTimer = useRef(0);
 
   const notify = useCallback((message) => {
@@ -68,7 +80,13 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 2400);
   }, []);
 
-  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(toastTimer.current);
+      window.clearTimeout(searchTimer.current);
+    },
+    []
+  );
 
   const leaveTitle = useCallback(() => {
     document.title = "math_class:network";
@@ -178,6 +196,7 @@ export default function App() {
 
   const playNow = useCallback((meta, autoplay = true) => {
     if (!meta) return;
+    window.clearTimeout(searchTimer.current);
     setRecent(recordHistory(meta));
     setPlayer({ meta, autoplay: Boolean(autoplay) && autoplayRef.current });
     setSearch(null);
@@ -191,9 +210,12 @@ export default function App() {
     window.scrollTo(0, 0);
   }, []);
 
-  // Every click on a show opens the ad first; continuing plays it.
+  // Every click on a show opens the ad first; continuing plays it. Every third
+  // click also opens a sponsored page in a new tab. The call has to stay
+  // inside the click handler or the browser blocks the tab.
   const openPlayer = useCallback((meta, autoplay = true) => {
     if (!meta) return;
+    if (shouldOpenAdTab()) openAdTab();
     setGate({ meta, autoplay });
   }, []);
 
@@ -213,6 +235,7 @@ export default function App() {
   }, [leaveTitle]);
 
   const clearSearch = useCallback(() => {
+    window.clearTimeout(searchTimer.current);
     searchToken.current += 1;
     setSearch(null);
     setInput("");
@@ -319,7 +342,7 @@ export default function App() {
     }
   }, [notify]);
 
-  const submitSearch = useCallback(
+  const runSearch = useCallback(
     async (raw) => {
       const query = String(raw || "").trim();
       if (!query) {
@@ -329,8 +352,19 @@ export default function App() {
 
       setPlayer(null);
       setView("browse");
-      setInput(query);
-      setSearch({ query, status: "loading", items: [], message: "Searching…" });
+      // Keep whatever the viewer typed verbatim: trimming the live input would
+      // swallow the space between two words while they are still typing.
+      setInput((prev) => (prev.trim() === query ? prev : query));
+      // Keep the previous rows on screen while the next search is in flight,
+      // so typing does not flash the shelves empty on every key.
+      setSearch((prev) => ({
+        query,
+        status: "loading",
+        movies: prev?.movies || [],
+        shows: prev?.shows || [],
+        actors: prev?.actors || [],
+        message: "Searching…",
+      }));
       // A search always lives at the root: searching from a title page used to
       // leave that title's URL behind, so a reload reopened the player.
       const path = `/?q=${encodeURIComponent(query)}`;
@@ -343,17 +377,23 @@ export default function App() {
       const token = searchToken.current + 1;
       searchToken.current = token;
       try {
-        const metas = await catalog.search(query);
+        const found = await catalog.search(query);
         if (token !== searchToken.current) return;
-        const shown = metas.slice(0, 30);
+        const movies = (found.movies || []).slice(0, 24);
+        const shows = (found.shows || []).slice(0, 24);
+        const actors = (found.actors || []).slice(0, 12);
+        const total = movies.length + shows.length + actors.length;
         setSearch({
           query,
-          status: metas.length ? "ready" : "empty",
-          items: shown,
-          message: metas.length
-            ? metas.length > shown.length
-              ? `${shown.length} of ${metas.length} results`
-              : `${metas.length} result${metas.length === 1 ? "" : "s"}`
+          status: total ? "ready" : "empty",
+          movies,
+          shows,
+          actors,
+          message: total
+            ? `${plural(actors.length, "actor")} · ${plural(
+                movies.length,
+                "movie"
+              )} · ${plural(shows.length, "show")}`
             : "No matches.",
         });
       } catch {
@@ -361,12 +401,32 @@ export default function App() {
         setSearch({
           query,
           status: "error",
-          items: [],
+          movies: [],
+          shows: [],
+          actors: [],
           message: "Search is unavailable right now.",
         });
       }
     },
     [clearSearch]
+  );
+
+  // Enter (and retry) run at once; typing runs on every key after a short pause.
+  const submitSearch = useCallback(
+    (raw) => {
+      window.clearTimeout(searchTimer.current);
+      return runSearch(raw);
+    },
+    [runSearch]
+  );
+
+  const handleQueryChange = useCallback(
+    (value) => {
+      setInput(value);
+      window.clearTimeout(searchTimer.current);
+      searchTimer.current = window.setTimeout(() => runSearch(value), 280);
+    },
+    [runSearch]
   );
 
   const playRandom = useCallback(async () => {
@@ -458,7 +518,7 @@ export default function App() {
         filter={filter}
         onFilter={changeFilter}
         query={input}
-        onQueryChange={setInput}
+        onQueryChange={handleQueryChange}
         onSubmit={submitSearch}
         onClear={clearSearch}
         onRandom={playRandom}
@@ -540,6 +600,8 @@ export default function App() {
               />
             ) : null}
 
+            {filter === "all" ? <AdBreak /> : null}
+
             {filter === "all" && recent.length > 0 ? (
               <Shelf
                 title="Recently watched"
@@ -562,20 +624,20 @@ export default function App() {
               />
             ) : null}
 
-            <AdBreak />
-
             {visibleRows.map((row, index) => (
-              <Shelf
-                key={row.key}
-                title={row.title}
-                note={row.note}
-                def={row}
-                onOpen={openPlayer}
-                isSaved={saved}
-                onToggleSave={toggleSave}
-                progressFor={progressFor}
-                index={index + (filter === "all" ? 2 : 1)}
-              />
+              <Fragment key={row.key}>
+                <Shelf
+                  title={row.title}
+                  note={row.note}
+                  def={row}
+                  onOpen={openPlayer}
+                  isSaved={saved}
+                  onToggleSave={toggleSave}
+                  progressFor={progressFor}
+                  index={index + (filter === "all" ? 2 : 1)}
+                />
+                {(index + 1) % 4 === 0 ? <AdBreak /> : null}
+              </Fragment>
             ))}
 
             <AdBreak />
