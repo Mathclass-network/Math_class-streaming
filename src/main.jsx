@@ -12,6 +12,7 @@ import "./styles/footer.css";
 import "./styles/refine.css";
 import "./styles/ads.css";
 import "./styles/search.css";
+import "./styles/nav.css";
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {

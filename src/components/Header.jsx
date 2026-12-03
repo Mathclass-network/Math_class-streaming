@@ -35,8 +35,11 @@ export default function Header({
   installAvailable = false,
   installed = false,
   onInstall,
+  settingsOpen = false,
+  onOpenSettings,
+  onCloseSettings,
+  searchRequest = 0,
 }) {
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [brandOpen, setBrandOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [toast, setToast] = useState(null);
@@ -62,9 +65,17 @@ export default function Header({
   // Keep the close handler stable: the modal resets its scroll lock and focus
   // when its props change, and this bar re-renders on every scroll tick.
   const closeSettings = useCallback(() => {
-    setSettingsOpen(false);
+    onCloseSettings?.();
     settingsButtonRef.current?.focus();
-  }, []);
+  }, [onCloseSettings]);
+
+  // The Search tab in the side rail / bottom bar opens and focuses search.
+  useEffect(() => {
+    if (!searchRequest) return;
+    setSearchOpen(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.requestAnimationFrame(() => searchRef.current?.focus());
+  }, [searchRequest]);
 
   // Keyboard shortcut '/' to focus search
   useEffect(() => {
@@ -324,11 +335,11 @@ export default function Header({
           <button
             type="button"
             ref={settingsButtonRef}
-            className="nav-icon-btn"
+            className="nav-icon-btn nav-settings-btn"
             title="Settings & Panic Controls"
             aria-label="Settings"
             aria-expanded={settingsOpen}
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => onOpenSettings?.()}
           >
             <SettingsIcon />
           </button>

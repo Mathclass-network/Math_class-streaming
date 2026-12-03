@@ -10,6 +10,7 @@ import {
 import AdBreak from "./components/AdBreak.jsx";
 import AdGate from "./components/AdGate.jsx";
 import Header from "./components/Header.jsx";
+import LiquidGlassNav, { useIsWideScreen } from "./components/LiquidGlassNav.jsx";
 import WordmarkFooter from "./components/WordmarkFooter.jsx";
 import Hero from "./components/Hero.jsx";
 import SearchResults from "./components/SearchResults.jsx";
@@ -70,6 +71,10 @@ export default function App() {
       window.matchMedia?.("(display-mode: standalone)")?.matches ||
       window.navigator.standalone === true
   );
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [searchRequest, setSearchRequest] = useState(0);
+  const [searchMode, setSearchMode] = useState(false);
+  const wideScreen = useIsWideScreen();
   const searchToken = useRef(0);
   const searchTimer = useRef(0);
   const toastTimer = useRef(0);
@@ -197,6 +202,7 @@ export default function App() {
   const playNow = useCallback((meta, autoplay = true) => {
     if (!meta) return;
     window.clearTimeout(searchTimer.current);
+    setSearchMode(false);
     setRecent(recordHistory(meta));
     setPlayer({ meta, autoplay: Boolean(autoplay) && autoplayRef.current });
     setSearch(null);
@@ -245,6 +251,7 @@ export default function App() {
   }, []);
 
   const goHome = useCallback(() => {
+    setSearchMode(false);
     setPlayer(null);
     leaveTitle();
     setView("browse");
@@ -254,6 +261,7 @@ export default function App() {
   }, [clearSearch, leaveTitle]);
 
   const showWatchlist = useCallback(() => {
+    setSearchMode(false);
     setPlayer(null);
     leaveTitle();
     setView("watchlist");
@@ -489,6 +497,46 @@ export default function App() {
     return () => window.removeEventListener("popstate", onPopState);
   }, [applyLocation]);
 
+  // Movies / Shows tabs: close whatever is open and show that type's rows.
+  const goFilter = useCallback(
+    (next) => {
+      setSearchMode(false);
+      setPlayer(null);
+      leaveTitle();
+      clearSearch();
+      setView("browse");
+      setFilter(next);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [clearSearch, leaveTitle]
+  );
+
+  const handleNav = useCallback(
+    (id) => {
+      if (id === "home") goHome();
+      else if (id === "movies") goFilter("movie");
+      else if (id === "shows") goFilter("series");
+      else if (id === "search") {
+        setSearchMode(true);
+        setSearchRequest((n) => n + 1);
+      } else if (id === "settings") setSettingsOpen(true);
+    },
+    [goFilter, goHome]
+  );
+
+  const openSettings = useCallback(() => setSettingsOpen(true), []);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
+
+  const activeNav = settingsOpen
+    ? "settings"
+    : search || searchMode
+      ? "search"
+      : !player && view === "browse" && filter === "movie"
+        ? "movies"
+        : !player && view === "browse" && filter === "series"
+          ? "shows"
+          : "home";
+
   const changeFilter = (next) => {
     if (search) clearSearch();
     setView("browse");
@@ -535,6 +583,16 @@ export default function App() {
         installAvailable={Boolean(installPrompt)}
         installed={installed}
         onInstall={installApp}
+        settingsOpen={settingsOpen}
+        onOpenSettings={openSettings}
+        onCloseSettings={closeSettings}
+        searchRequest={searchRequest}
+      />
+
+      <LiquidGlassNav
+        orientation={wideScreen ? "vertical" : "horizontal"}
+        value={activeNav}
+        onChange={handleNav}
       />
 
       {player ? (
