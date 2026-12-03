@@ -1,6 +1,7 @@
 // Cloudflare Workers entry for math_class:network. It serves the built site
-// from ./dist and keeps the two same-origin proxies the app expects:
-// /embed/* for the VidFast player and /api/adcash/* for the ad library.
+// from ./dist and keeps the same-origin proxies the app expects: /embed/* for
+// the VidFast player, /api/adcash/* for the Adcash library and /api/bidads/*
+// for the Bidvertiser tag.
 
 import {
   isTextType,
@@ -9,6 +10,7 @@ import {
   targetUrl,
 } from "../api/_rewrite.js";
 import adcash from "./adcash.js";
+import bidads from "./bidads.js";
 
 async function embed(request) {
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -64,6 +66,10 @@ export default {
 
     if (url.pathname.startsWith("/api/adcash/")) {
       return adcash.fetch(request, env, ctx);
+    }
+
+    if (url.pathname.startsWith("/api/bidads/")) {
+      return bidads.fetch(request, env, ctx);
     }
 
     return env.ASSETS.fetch(request);

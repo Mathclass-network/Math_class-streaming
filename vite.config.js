@@ -7,6 +7,7 @@ import {
   targetUrl,
 } from "./api/_rewrite.js";
 import adcashHandler from "./api/adcash/[...path].js";
+import bidadsHandler from "./api/bidads/[...path].js";
 
 function embedProxy() {
   return {
@@ -57,6 +58,20 @@ function adcashProxy() {
   };
 }
 
+// Mirror the Vercel Bidvertiser proxy in `vite dev`, so the sponsored strips
+// load same-origin locally exactly as they do in production.
+function bidadsProxy() {
+  return {
+    name: "bidads-proxy",
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if (!req.url || !req.url.startsWith("/api/bidads/")) return next();
+        await bidadsHandler(req, res);
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), embedProxy(), adcashProxy()],
+  plugins: [react(), embedProxy(), adcashProxy(), bidadsProxy()],
 });

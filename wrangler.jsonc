@@ -9,6 +9,11 @@
     "not_found_handling": "single-page-application",
     // The player and ad proxies must reach the Worker even though the SPA
     // fallback answers every other unknown path with index.html.
-    "run_worker_first": ["/embed", "/embed/*", "/api/adcash/*"]
+    "run_worker_first": [
+      "/embed",
+      "/embed/*",
+      "/api/adcash/*",
+      "/api/bidads/*"
+    ]
   }
 }
