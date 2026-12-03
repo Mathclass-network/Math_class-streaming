@@ -23,6 +23,12 @@ const NavShowsIcon = () => (
   </svg>
 );
 
+const NavWatchlistIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M6.75 2.75h10.5A1.75 1.75 0 0 1 19 4.5v15.86a.9.9 0 0 1-1.39.76L12 17.6l-5.61 3.52A.9.9 0 0 1 5 20.36V4.5c0-.97.78-1.75 1.75-1.75Z" />
+  </svg>
+);
+
 const NavSearchIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <path
@@ -47,6 +53,7 @@ export const NAV_ITEMS = [
   { id: "home", label: "Home", icon: <NavHomeIcon /> },
   { id: "movies", label: "Movies", icon: <NavMoviesIcon /> },
   { id: "shows", label: "Shows", icon: <NavShowsIcon /> },
+  { id: "watchlist", label: "Watchlist", icon: <NavWatchlistIcon /> },
   { id: "search", label: "Search", icon: <NavSearchIcon /> },
   { id: "settings", label: "Settings", icon: <NavSettingsIcon /> },
 ];

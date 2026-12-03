@@ -285,8 +285,8 @@ export default function App() {
       const nowSaved = isInWatchlist(next, meta);
       notify(
         nowSaved
-          ? `Added “${meta.name}” to My List`
-          : `Removed “${meta.name}” from My List`
+          ? `Added “${meta.name}” to Watchlist`
+          : `Removed “${meta.name}” from Watchlist`
       );
     },
     [notify, watchlist]
@@ -544,10 +544,11 @@ export default function App() {
       if (id === "home") goHome();
       else if (id === "movies") goFilter("movie");
       else if (id === "shows") goFilter("series");
+      else if (id === "watchlist") showWatchlist();
       else if (id === "search") openSearch();
       else if (id === "settings") setSettingsOpen(true);
     },
-    [goFilter, goHome, openSearch]
+    [goFilter, goHome, openSearch, showWatchlist]
   );
 
   const openSettings = useCallback(() => setSettingsOpen(true), []);
@@ -557,6 +558,8 @@ export default function App() {
     ? "settings"
     : !player && (view === "search" || search)
       ? "search"
+      : !player && view === "watchlist"
+        ? "watchlist"
       : !player && view === "browse" && filter === "movie"
         ? "movies"
         : !player && view === "browse" && filter === "series"
@@ -639,7 +642,7 @@ export default function App() {
           items={watchlist}
           onOpen={openPlayer}
           onToggleSave={toggleSave}
-          onBrowse={browse}
+          onBrowse={goHome}
           progressFor={progressFor}
         />
       ) : (
@@ -652,6 +655,8 @@ export default function App() {
             onPlay={(meta) => openPlayer(meta, true)}
             onDetails={(meta) => openPlayer(meta, false)}
             onRetry={retryHero}
+            saved={saved(hero.meta)}
+            onToggleSave={toggleSave}
           />
           <div className="rows">
             {filter === "all" ? (

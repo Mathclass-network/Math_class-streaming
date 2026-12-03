@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Facts from "./Facts.jsx";
-import { PlayIcon } from "./Icons.jsx";
+import { BookmarkIcon, PlayIcon } from "./Icons.jsx";
 
 export default function Hero({
   meta,
@@ -11,6 +11,8 @@ export default function Hero({
   onDetails,
   onRetry,
   onHoverChange,
+  saved = false,
+  onToggleSave,
 }) {
   const loading = status === "loading";
   // Backdrops are the big image; when one 404s fall back to the poster rather
@@ -107,6 +109,19 @@ export default function Hero({
             >
               Details
             </button>
+
+            {onToggleSave ? (
+              <button
+                type="button"
+                className={`btn btn-quiet btn-save${saved ? " is-saved" : ""}`}
+                disabled={!meta}
+                aria-pressed={saved}
+                onClick={() => onToggleSave(meta)}
+              >
+                <BookmarkIcon filled={saved} />
+                {saved ? "In Watchlist" : "Watchlist"}
+              </button>
+            ) : null}
 
             {status === "error" && onRetry ? (
               <button type="button" className="btn btn-quiet" onClick={onRetry}>

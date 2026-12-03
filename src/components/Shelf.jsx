@@ -27,6 +27,8 @@ export default function Shelf({
   metaText,
   onRetry,
   progressFor,
+  isSaved,
+  onToggleSave,
   index = 0,
 }) {
   const [remote, setRemote] = useState({
@@ -207,6 +209,8 @@ export default function Shelf({
                 onOpen={onOpen}
                 metaText={metaText ? metaText(meta) : ""}
                 progress={progressFor?.(meta) || null}
+                saved={isSaved ? isSaved(meta) : false}
+                onToggleSave={onToggleSave}
               />
             ))
           : null}

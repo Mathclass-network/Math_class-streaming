@@ -18,11 +18,13 @@ import {
 import { recordHistory } from "../lib/history.js";
 import { themeHex } from "../lib/settings.js";
 import {
+  BookmarkIcon,
   ChevronLeft,
   ExternalLinkIcon,
   MaximizeIcon,
   MinimizeIcon,
   RotateIcon,
+  XIcon,
 } from "./Icons.jsx";
 import PanicButton from "./PanicButton.jsx";
 
@@ -64,6 +66,8 @@ export default function PlayerView({
   settings,
   onProgressSaved,
   onPickSource,
+  saved = false,
+  onToggleSave,
 }) {
   const remember = settings?.rememberProgress !== false;
   const proxy = settings?.proxyPlayer !== false;
@@ -71,6 +75,7 @@ export default function PlayerView({
   const wantsAutoplay = autoplay && settings?.autoplay !== false;
 
   const [videos, setVideos] = useState([]);
+  const [hintOpen, setHintOpen] = useState(true);
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
   const [src, setSrc] = useState("");
@@ -598,6 +603,20 @@ export default function PlayerView({
               {sourceNotice}
             </span>
           ) : null}
+          {onToggleSave ? (
+            <button
+              type="button"
+              className={`player-action-icon-btn player-save-btn${
+                saved ? " is-saved" : ""
+              }`}
+              onClick={() => onToggleSave(meta)}
+              aria-pressed={saved}
+              aria-label={saved ? "Remove from Watchlist" : "Add to Watchlist"}
+              title={saved ? "Remove from Watchlist" : "Add to Watchlist"}
+            >
+              <BookmarkIcon filled={saved} />
+            </button>
+          ) : null}
           <button
             type="button"
             className="player-action-icon-btn"
@@ -647,6 +666,32 @@ export default function PlayerView({
           </div>
         ) : null}
       </div>
+
+      {hintOpen ? (
+        <div className="player-source-hint" role="note">
+          <span className="player-source-hint-dot" aria-hidden="true" />
+          <span className="player-source-hint-text">
+            If your video isn’t loading, try a different source.
+          </span>
+          <button
+            type="button"
+            className="player-source-hint-action"
+            onClick={tryNextSource}
+          >
+            <RotateIcon />
+            Next source
+          </button>
+          <button
+            type="button"
+            className="player-source-hint-close"
+            onClick={() => setHintOpen(false)}
+            aria-label="Dismiss tip"
+            title="Dismiss"
+          >
+            <XIcon />
+          </button>
+        </div>
+      ) : null}
     </main>
   );
 }

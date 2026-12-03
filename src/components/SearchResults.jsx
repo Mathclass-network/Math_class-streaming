@@ -11,6 +11,8 @@ export default function SearchResults({
   onClear,
   onRetry,
   progressFor,
+  isSaved,
+  onToggleSave,
   embedded = false,
 }) {
   const movies = search.movies || [];
@@ -50,6 +52,8 @@ export default function SearchResults({
           status="loading"
           onOpen={onOpen}
           progressFor={progressFor}
+          isSaved={isSaved}
+          onToggleSave={onToggleSave}
           index={0}
         />
       ) : null}
@@ -63,6 +67,8 @@ export default function SearchResults({
           onRetry={onRetry}
           onOpen={onOpen}
           progressFor={progressFor}
+          isSaved={isSaved}
+          onToggleSave={onToggleSave}
           index={0}
         />
       ) : null}
@@ -76,6 +82,8 @@ export default function SearchResults({
           emptyMessage={`No actors, movies or shows match “${search.query}”. Try another name.`}
           onOpen={onOpen}
           progressFor={progressFor}
+          isSaved={isSaved}
+          onToggleSave={onToggleSave}
           index={0}
         />
       ) : null}
@@ -97,6 +105,10 @@ export default function SearchResults({
             emptyMessage={`No movies match “${search.query}”.`}
             onOpen={onOpen}
             progressFor={progressFor}
+            isSaved={isSaved}
+            onToggleSave={onToggleSave}
+          isSaved={isSaved}
+          onToggleSave={onToggleSave}
             index={1}
           />
 
@@ -108,6 +120,10 @@ export default function SearchResults({
             emptyMessage={`No shows match “${search.query}”.`}
             onOpen={onOpen}
             progressFor={progressFor}
+            isSaved={isSaved}
+            onToggleSave={onToggleSave}
+          isSaved={isSaved}
+          onToggleSave={onToggleSave}
             index={2}
           />
 

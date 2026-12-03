@@ -1,0 +1,495 @@
+/* ==========================================================================
+   3D glass for browsing: billboard card, shelf controls, poster tiles,
+   Watchlist page and the player's source tip. Same recipe as the nav:
+   tinted blur, a bright top rim and a soft lifted shadow.
+   ========================================================================== */
+
+:root {
+  --glass-rim: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.06) 45%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  --glass-chip-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.16),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.05),
+    0 6px 16px -6px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Shared surfaces ---------------------------------------------------------- */
+
+.glass-panel {
+  position: relative;
+  border: 0;
+  border-radius: 28px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+.glass-panel::before,
+.billboard-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: var(--glass-rim);
+  opacity: 0.45;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* Billboard: the copy floats on a glass card over the backdrop ------------- */
+
+.billboard-body {
+  position: relative;
+  max-width: min(680px, calc(100% - 2 * var(--page-x)));
+  margin-left: var(--page-x);
+  margin-bottom: clamp(20px, 4vw, 48px);
+  padding: clamp(22px, 2.6vw, 34px) clamp(22px, 2.8vw, 36px);
+  border-radius: 32px;
+  background: linear-gradient(
+    180deg,
+    rgba(36, 36, 42, 0.5) 0%,
+    rgba(18, 18, 22, 0.42) 60%,
+    rgba(26, 26, 31, 0.5) 100%
+  );
+  backdrop-filter: blur(22px) saturate(1.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow:
+    0 30px 70px -24px rgba(0, 0, 0, 0.8),
+    0 2px 10px rgba(0, 0, 0, 0.3),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.16),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.billboard-body .hero-eyebrow {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--glass-chip);
+  box-shadow: var(--glass-chip-shadow);
+}
+.billboard-body h1 {
+  font-size: clamp(40px, 5.4vw, 76px);
+}
+
+.billboard-actions {
+  flex-wrap: wrap;
+}
+.billboard-actions .btn {
+  border-radius: 9999px;
+  transition: transform 160ms var(--ease), background 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+.billboard-actions .btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.billboard-actions .btn-primary {
+  border: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #e9e4dc 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.12),
+    0 10px 24px -8px rgba(0, 0, 0, 0.7);
+}
+.billboard-actions .btn-quiet {
+  border: 0;
+  background: var(--glass-chip);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow: var(--glass-chip-shadow);
+  color: var(--text);
+}
+.billboard-actions .btn-quiet:hover:not(:disabled) {
+  background: var(--glass-chip-hover);
+}
+.btn-save svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.btn-save.is-saved {
+  color: var(--accent);
+}
+
+.billboard-dots {
+  display: inline-flex;
+  padding: 7px 10px;
+  border-radius: 9999px;
+  background: var(--glass-chip);
+  box-shadow: var(--glass-chip-shadow);
+}
+.billboard-dots span {
+  height: 4px;
+  border-radius: 9999px;
+}
+
+/* Shelf controls ----------------------------------------------------------- */
+
+.shelf-actions .arrow {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-chip-shadow);
+  color: var(--text);
+  transition: transform 150ms var(--ease), background 150ms var(--ease),
+    opacity 150ms var(--ease);
+}
+.shelf-actions .arrow:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(60, 60, 68, 0.82), rgba(32, 32, 38, 0.74));
+}
+.shelf-actions .arrow:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.shelf-actions .arrow:disabled {
+  opacity: 0.35;
+}
+.rank-pill,
+.row-clear {
+  border: 0;
+  border-radius: 9999px;
+  background: var(--glass-chip);
+  box-shadow: var(--glass-chip-shadow);
+}
+.rank-pill {
+  padding: 6px 12px;
+}
+.row-clear {
+  padding: 7px 14px;
+}
+.row-clear:hover {
+  background: var(--glass-chip-hover);
+}
+
+/* Poster tiles: glass rim, sheen and a 3D lift ----------------------------- */
+
+.shelf,
+.watchlist-grid {
+  perspective: 1200px;
+}
+.tile-art {
+  border: 0;
+  border-radius: 18px;
+  box-shadow:
+    0 14px 28px -10px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1.1),
+    box-shadow 320ms var(--ease);
+}
+.tile-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.2) 0%,
+      rgba(255, 255, 255, 0.04) 26%,
+      transparent 42%,
+      transparent 70%,
+      rgba(255, 255, 255, 0.06) 100%
+    );
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+  transition: opacity 320ms var(--ease);
+  opacity: 0.75;
+}
+.tile:hover .tile-art,
+.tile:focus-within .tile-art {
+  transform: translateY(-8px) rotateX(5deg) scale(1.02);
+  box-shadow:
+    0 28px 44px -14px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(232, 178, 95, 0.35),
+    0 0 26px -6px rgba(232, 178, 95, 0.25);
+}
+.tile:hover .tile-art::after {
+  opacity: 1;
+}
+.tile:focus-within .tile-art {
+  outline: none;
+}
+
+.tile-play {
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.35));
+}
+.tile-play svg {
+  box-sizing: content-box;
+  width: 22px;
+  height: 22px;
+  padding: 15px 14px 15px 16px;
+  border-radius: 9999px;
+  background: rgba(30, 30, 35, 0.45);
+  backdrop-filter: blur(14px) saturate(1.7);
+  -webkit-backdrop-filter: blur(14px) saturate(1.7);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.35),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.1),
+    0 8px 20px rgba(0, 0, 0, 0.5);
+  filter: none;
+}
+
+.tile-save {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(24, 24, 28, 0.5);
+  backdrop-filter: blur(14px) saturate(1.7);
+  -webkit-backdrop-filter: blur(14px) saturate(1.7);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.3),
+    0 4px 12px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 160ms var(--ease), transform 160ms var(--ease),
+    background 160ms var(--ease);
+}
+.tile-save svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.tile:hover .tile-save,
+.tile:focus-within .tile-save,
+.tile-save.is-saved {
+  opacity: 1;
+  transform: none;
+}
+.tile-save:hover {
+  background: rgba(44, 44, 50, 0.7);
+}
+.tile-save.is-saved {
+  color: var(--accent);
+}
+@media (hover: none) {
+  .tile-save {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Watchlist page ----------------------------------------------------------- */
+
+.watchlist-head {
+  margin: 0 0 12px;
+  padding: 26px 30px;
+}
+.watchlist-group {
+  margin: 0 0 24px;
+}
+.watchlist-group .watchlist-grid {
+  margin: 0;
+  padding: 0;
+}
+.watchlist-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.watchlist-group-head h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.watchlist-count {
+  min-width: 28px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: var(--glass-chip);
+  box-shadow: var(--glass-chip-shadow);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.watchlist-empty {
+  margin: 0 0 24px;
+  padding: 44px 28px;
+}
+.watchlist-empty-icon {
+  border: 0;
+  background: var(--glass-chip);
+  box-shadow: var(--glass-chip-shadow);
+}
+
+/* Toast -------------------------------------------------------------------- */
+
+.app-toast {
+  border: 0;
+  border-radius: 9999px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Player: save button and the "try a different source" tip ---------------- */
+
+.player-save-btn svg {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.player-save-btn.is-saved {
+  color: var(--accent);
+}
+
+.player-stage {
+  margin-bottom: 10px;
+}
+.player-source-hint {
+  flex: none;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  margin: 0 12px max(12px, env(safe-area-inset-bottom));
+  padding: 5px 5px 5px 16px;
+  border-radius: 9999px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  color: var(--text);
+  font-size: 13px;
+  animation: hintIn 420ms var(--ease) both;
+}
+@keyframes hintIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.player-source-hint-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+.player-source-hint-text {
+  min-width: 0;
+}
+.player-source-hint-action,
+.player-source-hint-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--glass-chip);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms var(--ease), transform 150ms var(--ease);
+}
+.player-source-hint-action {
+  padding: 0 12px;
+}
+.player-source-hint-close {
+  width: 32px;
+}
+.player-source-hint-action:hover,
+.player-source-hint-close:hover {
+  background: var(--glass-chip-hover);
+}
+.player-source-hint-action:active,
+.player-source-hint-close:active {
+  transform: scale(0.94);
+}
+.player-source-hint svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.player-fullscreen.is-fullscreen .player-source-hint {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .billboard-body {
+    max-width: none;
+    margin-left: 12px;
+    margin-right: 12px;
+    border-radius: 26px;
+  }
+  .watchlist-head {
+    padding: 22px;
+  }
+}
+@media (max-width: 560px) {
+  .player-source-hint {
+    font-size: 12px;
+    gap: 8px;
+    padding-left: 12px;
+  }
+  .player-source-hint-action {
+    padding: 0 10px;
+  }
+}
+
+/* Posters sit above the initials fallback. */
+.tile-art img {
+  position: relative;
+  z-index: 1;
+}
+.tile-play {
+  z-index: 2;
+}
+
+/* The stage keeps its side margins instead of spilling past the screen. */
+.player-stage {
+  width: auto;
+  align-self: stretch;
+}
+
+/* Six tabs on a phone: tighter labels so each one fits its slot. */
+@media (max-width: 899px) {
+  .lg-nav.is-horizontal .lg-nav-label {
+    font-size: 10px;
+    letter-spacing: -0.02em;
+  }
+  .lg-nav.is-horizontal .lg-nav-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+}

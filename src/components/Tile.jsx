@@ -2,7 +2,7 @@ import { memo, useCallback, useState } from "react";
 import { formatPosition, genresOf, hueOf, initials, yearOf } from "../lib/format.js";
 import { progressRatio } from "../lib/progress.js";
 import { saveCover } from "../lib/covers.js";
-import { PlayIcon } from "./Icons.jsx";
+import { BookmarkIcon, PlayIcon } from "./Icons.jsx";
 
 function Tile({
   meta,
@@ -10,6 +10,8 @@ function Tile({
   metaText = "",
   progress = null,
   rank,
+  saved = false,
+  onToggleSave,
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const year = yearOf(meta);
@@ -58,6 +60,24 @@ function Tile({
             <PlayIcon />
           </span>
         </button>
+
+        {onToggleSave ? (
+          <button
+            type="button"
+            className={`tile-save${saved ? " is-saved" : ""}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleSave(meta);
+            }}
+            aria-pressed={saved}
+            aria-label={`${saved ? "Remove" : "Add"} ${meta?.name || "title"} ${
+              saved ? "from" : "to"
+            } Watchlist`}
+            title={saved ? "Remove from Watchlist" : "Add to Watchlist"}
+          >
+            <BookmarkIcon filled={saved} />
+          </button>
+        ) : null}
 
         {rank ? (
           <span className="tile-rank" aria-hidden="true">

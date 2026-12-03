@@ -5,7 +5,13 @@ import Tile from "./Tile.jsx";
 
 const COUNT = 10;
 
-export default function TopTen({ onOpen, progressFor, index = 0 }) {
+export default function TopTen({
+  onOpen,
+  progressFor,
+  isSaved,
+  onToggleSave,
+  index = 0,
+}) {
   const [state, setState] = useState({ status: "loading", items: [] });
   const [attempt, setAttempt] = useState(0);
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -135,6 +141,8 @@ export default function TopTen({ onOpen, progressFor, index = 0 }) {
                 rank={position + 1}
                 onOpen={onOpen}
                 progress={progressFor?.(meta) || null}
+                saved={isSaved ? isSaved(meta) : false}
+                onToggleSave={onToggleSave}
               />
             ))
           : null}
