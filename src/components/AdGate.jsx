@@ -73,6 +73,9 @@ export default function AdGate({ meta, onContinue, onDismiss }) {
           <div className="ad-gate-slot">
             <AdSlot cols={3} mobileCols={2} imageWidth={260} />
           </div>
+          <div className="ad-gate-slot">
+            <AdSlot rows={2} cols={4} mobileCols={2} imageWidth={200} />
+          </div>
 
           <div className="ad-gate-actions">
             <button

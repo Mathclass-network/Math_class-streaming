@@ -1,3 +1,4 @@
+import AdBreak from "./AdBreak.jsx";
 import { BookmarkIcon, ChevronLeft } from "./Icons.jsx";
 import Tile from "./Tile.jsx";
 
@@ -46,6 +47,8 @@ export default function WatchlistView({ items, onOpen, onBrowse, progressFor }) 
           </button>
         </div>
       )}
+
+      <AdBreak />
     </main>
   );
 }
