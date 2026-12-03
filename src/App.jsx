@@ -13,7 +13,9 @@ import Header from "./components/Header.jsx";
 import LiquidGlassNav, { useIsWideScreen } from "./components/LiquidGlassNav.jsx";
 import WordmarkFooter from "./components/WordmarkFooter.jsx";
 import Hero from "./components/Hero.jsx";
-import SearchResults from "./components/SearchResults.jsx";
+import SearchView from "./components/SearchView.jsx";
+import Portal from "./components/Portal.jsx";
+import SettingsModal from "./components/SettingsModal.jsx";
 import Shelf from "./components/Shelf.jsx";
 import TopTen from "./components/TopTen.jsx";
 import WatchlistView from "./components/WatchlistView.jsx";
@@ -72,8 +74,7 @@ export default function App() {
       window.navigator.standalone === true
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [searchRequest, setSearchRequest] = useState(0);
-  const [searchMode, setSearchMode] = useState(false);
+  const [searchFocus, setSearchFocus] = useState(0);
   const wideScreen = useIsWideScreen();
   const searchToken = useRef(0);
   const searchTimer = useRef(0);
@@ -125,8 +126,8 @@ export default function App() {
   useEffect(() => {
     let alive = true;
     setHero({ status: "loading", meta: null, pool: [] });
-    catalog
-      .spotlight(6)
+    // Movies and Shows get their own billboard; Home mixes both.
+    (filter === "all" ? catalog.spotlight(6) : catalog.featured(filter, 6))
       .then((metas) => {
         if (!alive) return;
         const pool = (metas || []).filter((meta) => meta?.id && meta?.name);
@@ -149,7 +150,7 @@ export default function App() {
     return () => {
       alive = false;
     };
-  }, [heroAttempt]);
+  }, [heroAttempt, filter]);
 
   // A viewer who asked for less motion should not have the billboard sliding to
   // the next title, and nothing needs to rotate while a player covers it.
@@ -202,7 +203,6 @@ export default function App() {
   const playNow = useCallback((meta, autoplay = true) => {
     if (!meta) return;
     window.clearTimeout(searchTimer.current);
-    setSearchMode(false);
     setRecent(recordHistory(meta));
     setPlayer({ meta, autoplay: Boolean(autoplay) && autoplayRef.current });
     setSearch(null);
@@ -251,7 +251,6 @@ export default function App() {
   }, []);
 
   const goHome = useCallback(() => {
-    setSearchMode(false);
     setPlayer(null);
     leaveTitle();
     setView("browse");
@@ -261,7 +260,6 @@ export default function App() {
   }, [clearSearch, leaveTitle]);
 
   const showWatchlist = useCallback(() => {
-    setSearchMode(false);
     setPlayer(null);
     leaveTitle();
     setView("watchlist");
@@ -359,7 +357,7 @@ export default function App() {
       }
 
       setPlayer(null);
-      setView("browse");
+      setView("search");
       // Keep whatever the viewer typed verbatim: trimming the live input would
       // swallow the space between two words while they are still typing.
       setInput((prev) => (prev.trim() === query ? prev : query));
@@ -468,13 +466,16 @@ export default function App() {
       setPlayer(null);
       document.title = "math_class:network";
       const query = new URLSearchParams(window.location.search).get("q");
-      if (query) submitSearch(query);
+      if (query) {
+        setView("search");
+        submitSearch(query);
+      }
       else setSearch(null);
       return;
     }
 
     setSearch(null);
-    setView("browse");
+    setView((current) => (current === "search" ? "browse" : current));
     setInput("");
     try {
       const meta = (await catalog.meta(parsed.type, parsed.id)).meta;
@@ -497,10 +498,37 @@ export default function App() {
     return () => window.removeEventListener("popstate", onPopState);
   }, [applyLocation]);
 
+  // Search tab (and the "/" key): a page that is just a search bar.
+  const openSearch = useCallback(() => {
+    setPlayer(null);
+    leaveTitle();
+    setView("search");
+    setSearchFocus((n) => n + 1);
+    window.scrollTo(0, 0);
+  }, [leaveTitle]);
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      if (
+        target &&
+        (target.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      ) {
+        return;
+      }
+      if (document.querySelector('[aria-modal="true"]')) return;
+      event.preventDefault();
+      openSearch();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [openSearch]);
+
   // Movies / Shows tabs: close whatever is open and show that type's rows.
   const goFilter = useCallback(
     (next) => {
-      setSearchMode(false);
       setPlayer(null);
       leaveTitle();
       clearSearch();
@@ -516,12 +544,10 @@ export default function App() {
       if (id === "home") goHome();
       else if (id === "movies") goFilter("movie");
       else if (id === "shows") goFilter("series");
-      else if (id === "search") {
-        setSearchMode(true);
-        setSearchRequest((n) => n + 1);
-      } else if (id === "settings") setSettingsOpen(true);
+      else if (id === "search") openSearch();
+      else if (id === "settings") setSettingsOpen(true);
     },
-    [goFilter, goHome]
+    [goFilter, goHome, openSearch]
   );
 
   const openSettings = useCallback(() => setSettingsOpen(true), []);
@@ -529,7 +555,7 @@ export default function App() {
 
   const activeNav = settingsOpen
     ? "settings"
-    : search || searchMode
+    : !player && (view === "search" || search)
       ? "search"
       : !player && view === "browse" && filter === "movie"
         ? "movies"
@@ -562,32 +588,7 @@ export default function App() {
         Skip to content
       </a>
 
-      <Header
-        filter={filter}
-        onFilter={changeFilter}
-        query={input}
-        onQueryChange={handleQueryChange}
-        onSubmit={submitSearch}
-        onClear={clearSearch}
-        onRandom={playRandom}
-        onHome={goHome}
-        recentCount={recent.length}
-        onClearRecent={clearRecent}
-        watchlistCount={watchlist.length}
-        watchlistActive={view === "watchlist" && !player && !search}
-        onWatchlist={showWatchlist}
-        settings={settings}
-        onUpdateSetting={updateSetting}
-        progressCount={Object.keys(progress).length}
-        onClearProgress={resetProgress}
-        installAvailable={Boolean(installPrompt)}
-        installed={installed}
-        onInstall={installApp}
-        settingsOpen={settingsOpen}
-        onOpenSettings={openSettings}
-        onCloseSettings={closeSettings}
-        searchRequest={searchRequest}
-      />
+      <Header onHome={goHome} />
 
       <LiquidGlassNav
         orientation={wideScreen ? "vertical" : "horizontal"}
@@ -618,12 +619,17 @@ export default function App() {
             progressFor={progressFor}
           />
         </Suspense>
-      ) : search ? (
-        <SearchResults
+      ) : view === "search" || search ? (
+        <SearchView
+          query={input}
           search={search}
-          onOpen={openPlayer}
+          focusKey={searchFocus}
+          onQueryChange={handleQueryChange}
+          onSubmit={submitSearch}
           onClear={clearSearch}
-          onRetry={() => submitSearch(search.query)}
+          onExit={goHome}
+          onOpen={openPlayer}
+          onRetry={() => search && submitSearch(search.query)}
           isSaved={saved}
           onToggleSave={toggleSave}
           progressFor={progressFor}
@@ -734,6 +740,26 @@ export default function App() {
         ]}
         credit={{ label: "mathclass.uk", href: "https://mathclass.uk" }}
       />
+
+      <Portal>
+        {settingsOpen ? (
+          <SettingsModal
+            isOpen
+            onClose={closeSettings}
+            filter={filter}
+            onFilter={changeFilter}
+            recentCount={recent.length}
+            onClearRecent={clearRecent}
+            settings={settings}
+            onUpdateSetting={updateSetting}
+            progressCount={Object.keys(progress).length}
+            onClearProgress={resetProgress}
+            installAvailable={Boolean(installPrompt)}
+            installed={installed}
+            onInstall={installApp}
+          />
+        ) : null}
+      </Portal>
 
       {gate ? (
         <AdGate

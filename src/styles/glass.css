@@ -1,0 +1,326 @@
+/* ==========================================================================
+   Glass layer: brand-only header, search page and player chrome.
+   Same recipe as the liquid glass nav so the whole app reads as one surface.
+   ========================================================================== */
+
+:root {
+  --glass-bg: linear-gradient(
+    180deg,
+    rgba(40, 40, 46, 0.72) 0%,
+    rgba(22, 22, 26, 0.62) 55%,
+    rgba(30, 30, 35, 0.7) 100%
+  );
+  --glass-blur: blur(24px) saturate(1.85);
+  --glass-shadow:
+    0 14px 36px -10px rgba(0, 0, 0, 0.7),
+    0 2px 8px rgba(0, 0, 0, 0.35),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.16),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.06),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+  --glass-chip: rgba(255, 255, 255, 0.08);
+  --glass-chip-hover: rgba(255, 255, 255, 0.14);
+}
+
+/* Header: just the network switcher, floating over the page ---------------- */
+
+.nav-wrapper.is-brand-only,
+.nav-wrapper.is-brand-only.is-scrolled {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  height: 0;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.nav-wrapper.is-brand-only .nav-brand-wrap {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: var(--page-x);
+  max-width: none;
+}
+.nav-wrapper.is-brand-only .nav-brand-pill {
+  gap: 6px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  font-size: 12.5px;
+  color: var(--text);
+}
+.nav-wrapper.is-brand-only .nav-brand-pill:hover,
+.nav-wrapper.is-brand-only .nav-brand-pill.is-open {
+  background: linear-gradient(180deg, rgba(56, 56, 64, 0.8), rgba(30, 30, 35, 0.72));
+}
+.nav-wrapper.is-brand-only .nav-brand-menu {
+  top: calc(100% + 10px);
+  left: 0;
+  border-radius: 20px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  border: 0;
+}
+
+/* Pages without a billboard start below the floating pill. */
+.search-view,
+.watchlist,
+main.search-results {
+  padding-top: calc(72px + env(safe-area-inset-top));
+}
+
+/* Search page ------------------------------------------------------------- */
+
+.search-view {
+  min-height: 70vh;
+}
+.search-view-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 720px;
+  height: 60px;
+  margin: 0 auto 8px;
+  margin-inline: max(var(--page-x), calc((100% - 720px) / 2));
+  padding: 0 10px 0 52px;
+  border-radius: 9999px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+.search-view-bar:focus-within {
+  box-shadow: var(--glass-shadow), 0 0 0 2px rgba(232, 178, 95, 0.55);
+}
+.search-view-icon {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  color: var(--muted);
+}
+.search-view-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.search-view-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.search-view-bar input::placeholder {
+  color: var(--muted-2);
+}
+.search-view-bar input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-view-clear {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--glass-chip);
+  color: var(--text);
+  cursor: pointer;
+}
+.search-view-clear:hover {
+  background: var(--glass-chip-hover);
+}
+.search-view-clear svg {
+  width: 16px;
+  height: 16px;
+}
+.search-view-hint,
+.search-view-status {
+  margin: 14px var(--page-x) 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.search-results.is-embedded {
+  padding-top: 8px;
+}
+
+/* Player: floating glass capsules over a rounded stage ------------------- */
+
+.player-fullscreen {
+  background: radial-gradient(120% 80% at 50% 0%, #15151a 0%, #050506 70%);
+}
+
+.player-fixed-header {
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.player-header-left,
+.player-header-center,
+.player-header-actions {
+  min-height: 48px;
+  padding: 5px;
+  border-radius: 9999px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+.player-header-left {
+  padding-right: 18px;
+}
+.player-header-center:empty {
+  display: none;
+}
+
+.player-header-left .player-back,
+.player-action-icon-btn,
+.player-ctrl-btn,
+.player-panic {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--glass-chip);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  transition: background 150ms var(--ease), transform 150ms var(--ease);
+}
+.player-header-left .player-back:hover,
+.player-action-icon-btn:hover,
+.player-ctrl-btn:hover {
+  background: var(--glass-chip-hover);
+  border: 0;
+}
+.player-header-left .player-back:active,
+.player-action-icon-btn:active,
+.player-ctrl-btn:active {
+  transform: scale(0.94);
+}
+.player-panic {
+  background: rgba(220, 38, 38, 0.85);
+}
+
+.player-header-center .sourcebar-field {
+  height: 38px;
+  padding: 0 4px 0 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--glass-chip);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12);
+}
+.player-header-center .sourcebar-field span {
+  color: var(--muted);
+}
+.player-header-center .sourcebar-field select {
+  border: 0;
+  border-radius: 9999px;
+  background-color: transparent;
+}
+.player-header-center .sourcebar-field select option {
+  background: #17171b;
+  color: var(--text);
+}
+
+.player-resume-chip {
+  height: 38px;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(232, 178, 95, 0.14);
+  color: var(--accent);
+}
+.player-resume-reset-chip {
+  border-radius: 9999px;
+}
+
+.player-header-notice {
+  padding: 0 10px;
+  color: var(--accent);
+}
+
+.player-stage {
+  margin: 0 max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  border-radius: 24px;
+  overflow: hidden;
+  background: #000;
+  box-shadow:
+    0 30px 80px -20px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.player-fullscreen.is-fullscreen .player-stage {
+  margin: 0;
+  border-radius: 0;
+}
+
+.player-stage .stage-status {
+  padding: 10px 16px;
+  border-radius: 9999px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+
+@media (max-width: 820px) {
+  .player-fixed-header {
+    gap: 8px;
+  }
+  .player-header-left {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+  .player-header-center {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: 26px;
+  }
+  .player-header-center::-webkit-scrollbar {
+    display: none;
+  }
+  .player-stage {
+    border-radius: 18px;
+  }
+}
+
+/* Compact title inside the glass capsule */
+.player-fixed-header .player-heading h1 {
+  font-family: var(--font-ui, "Geist", -apple-system, sans-serif);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.player-header-left {
+  padding-left: 5px;
+}
+.player-header-center {
+  flex: 0 1 auto;
+  margin-inline: auto;
+}
+@media (max-width: 820px) {
+  .player-header-left {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .player-header-center {
+    margin-inline: 0;
+  }
+}

@@ -197,6 +197,21 @@ export const catalog = {
     return picks;
   },
 
+  // Billboard picks for one type, used when the Movies or Shows tab is open.
+  async featured(type, limit = 6) {
+    const data = await request(`/catalog/${type}/top.json`);
+    const picks = (data?.metas || [])
+      .filter((meta) => meta?.id && meta?.name && (meta.background || meta.poster))
+      .slice(0, 24);
+    if (!picks.length) throw new Error("Nothing featured");
+    // Shuffle so each visit to the tab opens on a different title.
+    for (let i = picks.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [picks[i], picks[j]] = [picks[j], picks[i]];
+    }
+    return picks.slice(0, limit).map((meta) => ({ ...meta, type: meta.type || type }));
+  },
+
   async trendingToday(limit = 10) {
     const results = await Promise.allSettled([
       request("/catalog/movie/top.json"),

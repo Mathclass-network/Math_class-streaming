@@ -13,6 +13,7 @@ import "./styles/refine.css";
 import "./styles/ads.css";
 import "./styles/search.css";
 import "./styles/nav.css";
+import "./styles/glass.css";
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {

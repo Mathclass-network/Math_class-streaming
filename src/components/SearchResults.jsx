@@ -11,6 +11,7 @@ export default function SearchResults({
   onClear,
   onRetry,
   progressFor,
+  embedded = false,
 }) {
   const movies = search.movies || [];
   const shows = search.shows || [];
@@ -18,9 +19,18 @@ export default function SearchResults({
   const rows = movies.length + shows.length + actors.length;
   const loading = search.status === "loading";
   const title = `Results for “${search.query}”`;
+  const Wrapper = embedded ? "section" : "main";
 
   return (
-    <main id="main" className="search-results view-enter">
+    <Wrapper
+      {...(embedded ? {} : { id: "main" })}
+      className={`search-results${embedded ? " is-embedded" : " view-enter"}`}
+    >
+      {embedded ? (
+        <p className="search-view-status" role="status">
+          {search.message}
+        </p>
+      ) : (
       <header className="page-head">
         <div>
           <p className="eyebrow">Search</p>
@@ -31,6 +41,7 @@ export default function SearchResults({
           Clear search
         </button>
       </header>
+      )}
 
       {loading && !rows ? (
         <Shelf
@@ -103,6 +114,6 @@ export default function SearchResults({
           <AdBreak />
         </>
       ) : null}
-    </main>
+    </Wrapper>
   );
 }
