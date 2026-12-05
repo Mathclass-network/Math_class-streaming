@@ -1,13 +1,19 @@
-// Cloudflare Worker that mirrors the 4xfreedom and dcengg ad zones behind this
-// site's own origin, so the tags still work on devices and networks that block
-// the vendor domains.
+// Cloudflare Worker that mirrors the ad zones behind this site's own origin, so
+// the tags still work on devices and networks that block the vendor domains.
 //
 // Serve it on <your-domain>/api/adnet/* (see wrangler.jsonc). The page only
 // starts using these routes once /api/adnet/dcengg.org/21/... answers with a
 // script, so a static deploy without the Worker keeps loading the tags
 // directly.
 
-const AD_HOSTS = ["4xfreedom.com", "dcengg.org"];
+// 4xfreedom and dcengg run on watch.benlaunches.icu; aarems and
+// bancadeltempoidea run on videos.mathclass.uk.
+const AD_HOSTS = [
+  "4xfreedom.com",
+  "dcengg.org",
+  "aarems.org",
+  "bancadeltempoidea.org",
+];
 
 // Zone path for each network. A script that re-reads its own src (for example
 // via document.currentScript.src) can land on the bare host again, so the
@@ -15,6 +21,8 @@ const AD_HOSTS = ["4xfreedom.com", "dcengg.org"];
 const TAG_PATH = {
   "4xfreedom.com": "/1/d8434965ad66eeec58db7d92ff7ff064",
   "dcengg.org": "/21/fdb4ad41f416a32310451e00af334e04",
+  "aarems.org": "/1/7d70c2fa0e55c7e4449afc9312e6b407",
+  "bancadeltempoidea.org": "/21/0690eeedcbe036f5af0f9cf3947d6d64",
 };
 
 const DEFAULT_UA =
@@ -98,7 +106,8 @@ export default {
     // The zone script changes rarely, so let the edge cache that one response.
     // Zone configuration and ad calls must always be live.
     const cacheable =
-      request.method === "GET" && /^\/(?:1|21)\/[^/]+$/.test(upstream.path);
+      request.method === "GET" &&
+      /^\/(?:1|14|21|22)\/[^/]+$/.test(upstream.path);
     const cacheKey = new Request(url.toString(), { method: "GET" });
     if (cacheable) {
       const hit = await caches.default.match(cacheKey);

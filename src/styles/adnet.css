@@ -1,8 +1,8 @@
 /* ==========================================================================
-   The 4xfreedom and dcengg zones on watch.benlaunches.icu. Both tags load
-   through the same-origin /api/adnet proxy; the in-page tag sizes its own card
-   inside the container, so the row stays tight when a zone has nothing to
-   show.
+   The ad zones on watch.benlaunches.icu (4xfreedom, dcengg) and on
+   videos.mathclass.uk (aarems, bancadeltempoidea). Every tag loads through the
+   same-origin /api/adnet proxy; the in-page tag sizes its own card inside the
+   container, so the row stays tight when a zone has nothing to show.
    ========================================================================== */
 
 .adnet-row {
@@ -24,5 +24,12 @@
 .adnet-slot img,
 .adnet-slot iframe,
 .adnet-slot video {
+  max-width: 100%;
+}
+
+/* The 160x300 atOptions banner keeps the width its snippet asks for. */
+.adnet-banner {
+  border: 0;
+  background: transparent;
   max-width: 100%;
 }

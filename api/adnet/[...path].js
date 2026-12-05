@@ -1,9 +1,14 @@
 export const config = { maxDuration: 30 };
 
-// The two ad networks the site runs on watch.benlaunches.icu: the 4xfreedom
-// popunder zone and the dcengg in-page zone. Only these hosts are mirrored, so
-// the route can never be used as an open proxy.
-const AD_HOSTS = ["4xfreedom.com", "dcengg.org"];
+// The ad networks the sites run: 4xfreedom and dcengg on watch.benlaunches.icu,
+// aarems and bancadeltempoidea on videos.mathclass.uk. Only these hosts are
+// mirrored, so the route can never be used as an open proxy.
+const AD_HOSTS = [
+  "4xfreedom.com",
+  "dcengg.org",
+  "aarems.org",
+  "bancadeltempoidea.org",
+];
 
 // Zone path for each network. A script that re-reads its own src (for example
 // via document.currentScript.src) can land on the bare host again, so the
@@ -11,6 +16,8 @@ const AD_HOSTS = ["4xfreedom.com", "dcengg.org"];
 const TAG_PATH = {
   "4xfreedom.com": "/1/d8434965ad66eeec58db7d92ff7ff064",
   "dcengg.org": "/21/fdb4ad41f416a32310451e00af334e04",
+  "aarems.org": "/1/7d70c2fa0e55c7e4449afc9312e6b407",
+  "bancadeltempoidea.org": "/21/0690eeedcbe036f5af0f9cf3947d6d64",
 };
 
 const DEFAULT_UA =
@@ -51,7 +58,7 @@ function isTextType(contentType = "") {
 // The zone script changes rarely, so the edge may cache that one response. Ad
 // calls and impression beacons must always be live.
 function isTagPath(path = "") {
-  return /^\/(?:1|21)\/[^/]+$/.test(path);
+  return /^\/(?:1|14|21|22)\/[^/]+$/.test(path);
 }
 
 // Point every URL the tag builds for the mirrored hosts back at this proxy, so
@@ -96,9 +103,8 @@ function requestBody(req) {
   return undefined;
 }
 
-// Same-origin passthrough for the 4xfreedom and dcengg zones: the tag script,
-// any follow-up scripts and styles, zone configuration, creatives and
-// impression beacons.
+// Same-origin passthrough for the mirrored zones: the tag script, any follow-up
+// scripts and styles, zone configuration, creatives and impression beacons.
 export default async function handler(req, res) {
   if (!["GET", "HEAD", "POST"].includes(req.method)) {
     res.statusCode = 405;

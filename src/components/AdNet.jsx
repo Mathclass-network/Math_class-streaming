@@ -1,32 +1,66 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 
-// The two ad zones the site runs on watch.benlaunches.icu: the 4xfreedom
-// popunder tag and the dcengg in-page tag that fills its own container. The
-// tags load from this origin first (see api/adnet and worker/adnet.js) so they
-// still arrive on devices and networks that block the vendor domains, and fall
-// back to the vendor URL if the proxy is not deployed.
-const SITE_HOSTS = ["watch.benlaunches.icu"];
+// Every site runs its own ad zones, and every zone loads from this origin first
+// (see api/adnet and worker/adnet.js) so the tags still arrive on devices and
+// networks that block the vendor domains. The vendor URL is only used when the
+// proxy is missing, slow or refuses the request.
+const SITES = {
+  "watch.benlaunches.icu": {
+    containerId: "container-fdb4ad41f416a32310451e00af334e04",
+    zones: [
+      {
+        src: "/api/adnet/4xfreedom.com/1/d8434965ad66eeec58db7d92ff7ff064",
+        direct: "https://4xfreedom.com/1/d8434965ad66eeec58db7d92ff7ff064",
+      },
+      {
+        src: "/api/adnet/dcengg.org/21/fdb4ad41f416a32310451e00af334e04",
+        direct: "https://dcengg.org/21/fdb4ad41f416a32310451e00af334e04",
+        highPriority: true,
+      },
+    ],
+  },
+  "videos.mathclass.uk": {
+    containerId: "container-0690eeedcbe036f5af0f9cf3947d6d64",
+    zones: [
+      {
+        src: "/api/adnet/aarems.org/1/7d70c2fa0e55c7e4449afc9312e6b407",
+        direct: "https://aarems.org/1/7d70c2fa0e55c7e4449afc9312e6b407",
+      },
+      {
+        src: "/api/adnet/bancadeltempoidea.org/21/0690eeedcbe036f5af0f9cf3947d6d64",
+        direct:
+          "https://bancadeltempoidea.org/21/0690eeedcbe036f5af0f9cf3947d6d64",
+        highPriority: true,
+      },
+      {
+        src: "/api/adnet/bancadeltempoidea.org/14/0789e1218285f74471d8d491ffa36be6",
+        direct:
+          "https://bancadeltempoidea.org/14/0789e1218285f74471d8d491ffa36be6",
+      },
+    ],
+    // The 160x300 zone publishes its size through atOptions and writes itself
+    // where the script sits. document.write on a loaded React page would wipe
+    // the app, so it runs in its own document, exactly like the vendor snippet
+    // expects.
+    banner: {
+      key: "36a319d1179fa878093485da6578cffc",
+      width: 160,
+      height: 300,
+      src: "/api/adnet/bancadeltempoidea.org/22/36a319d1179fa878093485da6578cffc",
+      direct:
+        "https://bancadeltempoidea.org/22/36a319d1179fa878093485da6578cffc",
+    },
+  },
+};
 
-export const CONTAINER_ID = "container-fdb4ad41f416a32310451e00af334e04";
+const SITE_HOSTS = Object.keys(SITES);
 
 const PROBE_TIMEOUT_MS = 2500;
 
-const ZONES = [
-  {
-    src: "/api/adnet/4xfreedom.com/1/d8434965ad66eeec58db7d92ff7ff064",
-    direct: "https://4xfreedom.com/1/d8434965ad66eeec58db7d92ff7ff064",
-    highPriority: false,
-  },
-  {
-    src: "/api/adnet/dcengg.org/21/fdb4ad41f416a32310451e00af334e04",
-    direct: "https://dcengg.org/21/fdb4ad41f416a32310451e00af334e04",
-    highPriority: true,
-  },
-];
-
-function isAdSite() {
-  if (typeof window === "undefined") return false;
-  return SITE_HOSTS.includes(window.location.hostname.toLowerCase());
+function currentSite() {
+  if (typeof window === "undefined") return null;
+  const host = window.location.hostname.toLowerCase();
+  return SITE_HOSTS.includes(host) ? SITES[host] : null;
 }
 
 // A static deploy answers the proxy path with index.html, which a <script>
@@ -54,7 +88,7 @@ function mountZone(url, zone, proxied) {
   if (document.querySelector(`script[data-adnet="${url}"]`)) return;
   const script = document.createElement("script");
   script.src = url;
-  script.async = zone.highPriority;
+  script.async = Boolean(zone.highPriority);
   script.dataset.cfasync = "false";
   script.dataset.adnet = url;
   if (zone.highPriority) script.setAttribute("fetchpriority", "high");
@@ -68,29 +102,74 @@ function mountZone(url, zone, proxied) {
   document.head.appendChild(script);
 }
 
-export default function AdNet() {
-  const slotRef = useRef(null);
+// The vendor snippet, byte for byte: atOptions first, then the tag that reads
+// it and writes the iframe banner.
+function bannerDocument(ad, url) {
+  return `<!doctype html><html><head><meta charset="utf-8"><base target="_blank">
+<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;display:flex;justify-content:center;align-items:center}iframe,img{max-width:100%;border:0}</style>
+</head><body>
+<script>
+  atOptions = {
+    'key' : '${ad.key}',
+    'format' : 'iframe',
+    'height' : ${ad.height},
+    'width' : ${ad.width},
+    'params' : {}
+  };
+</script>
+<script data-cfasync="false" src="${url}"></script>
+</body></html>`;
+}
+
+function FrameBanner({ ad }) {
+  const [url, setUrl] = useState(ad.src);
 
   useEffect(() => {
-    if (!isAdSite() || started) return undefined;
+    let live = true;
+    servedByProxy(ad.src).then((proxied) => {
+      if (live && !proxied) setUrl(ad.direct);
+    });
+    return () => {
+      live = false;
+    };
+  }, [ad.src, ad.direct]);
+
+  return (
+    <iframe
+      className="adnet-banner"
+      title="Advertisement"
+      srcDoc={bannerDocument(ad, url)}
+      width={ad.width}
+      height={ad.height}
+      scrolling="no"
+    />
+  );
+}
+
+export default function AdNet() {
+  const site = currentSite();
+
+  useEffect(() => {
+    if (!site || started) return undefined;
     started = true;
 
-    for (const zone of ZONES) {
+    for (const zone of site.zones) {
       servedByProxy(zone.src).then((proxied) =>
         mountZone(proxied ? zone.src : zone.direct, zone, proxied)
       );
     }
 
     return undefined;
-  }, []);
+  }, [site]);
 
-  if (!isAdSite()) return null;
+  if (!site) return null;
 
   return (
     <aside className="adnet-row" aria-label="Advertisement">
       <p className="ad-label">Advertisement</p>
-      {/* The dcengg tag looks this container up by id and fills it. */}
-      <div id={CONTAINER_ID} ref={slotRef} className="adnet-slot" />
+      {/* The in-page tag looks this container up by id and fills it. */}
+      <div id={site.containerId} className="adnet-slot" />
+      {site.banner ? <FrameBanner ad={site.banner} /> : null}
     </aside>
   );
 }
