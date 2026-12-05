@@ -4,6 +4,13 @@ import { useEffect, useState } from "react";
 // (see api/adnet and worker/adnet.js) so the tags still arrive on devices and
 // networks that block the vendor domains. The vendor URL is only used when the
 // proxy is missing, slow or refuses the request.
+//
+// Zones that open their own window are staggered: browsers and blockers drop a
+// burst of popup-style loads, so each one gets its own delay instead of firing
+// with the page. Container and banner zones have no delay.
+const POPUP_DELAY_MS = 1500;
+const SECOND_POPUP_DELAY_MS = 7000;
+
 const SITES = {
   "watch.benlaunches.icu": {
     containerId: "container-fdb4ad41f416a32310451e00af334e04",
@@ -11,11 +18,17 @@ const SITES = {
       {
         src: "/api/adnet/4xfreedom.com/1/d8434965ad66eeec58db7d92ff7ff064",
         direct: "https://4xfreedom.com/1/d8434965ad66eeec58db7d92ff7ff064",
+        delay: POPUP_DELAY_MS,
       },
       {
         src: "/api/adnet/dcengg.org/21/fdb4ad41f416a32310451e00af334e04",
         direct: "https://dcengg.org/21/fdb4ad41f416a32310451e00af334e04",
         highPriority: true,
+      },
+      {
+        src: "/api/adnet/dcengg.org/14/318906c45ac7ea54bb4d2a460ed769f7",
+        direct: "https://dcengg.org/14/318906c45ac7ea54bb4d2a460ed769f7",
+        delay: SECOND_POPUP_DELAY_MS,
       },
     ],
   },
@@ -25,6 +38,7 @@ const SITES = {
       {
         src: "/api/adnet/aarems.org/1/7d70c2fa0e55c7e4449afc9312e6b407",
         direct: "https://aarems.org/1/7d70c2fa0e55c7e4449afc9312e6b407",
+        delay: POPUP_DELAY_MS,
       },
       {
         src: "/api/adnet/bancadeltempoidea.org/21/0690eeedcbe036f5af0f9cf3947d6d64",
@@ -36,6 +50,7 @@ const SITES = {
         src: "/api/adnet/bancadeltempoidea.org/14/0789e1218285f74471d8d491ffa36be6",
         direct:
           "https://bancadeltempoidea.org/14/0789e1218285f74471d8d491ffa36be6",
+        delay: SECOND_POPUP_DELAY_MS,
       },
     ],
     // The 160x300 zone publishes its size through atOptions and writes itself
@@ -153,10 +168,17 @@ export default function AdNet() {
     if (!site || started) return undefined;
     started = true;
 
-    for (const zone of site.zones) {
+    const launch = (zone) => {
       servedByProxy(zone.src).then((proxied) =>
         mountZone(proxied ? zone.src : zone.direct, zone, proxied)
       );
+    };
+
+    // Delayed zones keep their timer for the life of the page: the slot is
+    // mounted once per page, so nothing needs to be torn down.
+    for (const zone of site.zones) {
+      if (zone.delay) window.setTimeout(() => launch(zone), zone.delay);
+      else launch(zone);
     }
 
     return undefined;
