@@ -9,6 +9,7 @@ import {
 } from "react";
 import AdBreak from "./components/AdBreak.jsx";
 import AdGate from "./components/AdGate.jsx";
+import AdNet from "./components/AdNet.jsx";
 import Header from "./components/Header.jsx";
 import LiquidGlassNav, { useIsWideScreen } from "./components/LiquidGlassNav.jsx";
 import WordmarkFooter from "./components/WordmarkFooter.jsx";
@@ -713,6 +714,8 @@ export default function App() {
           </div>
         </main>
       )}
+
+      <AdNet />
 
       <WordmarkFooter
         name="math_class:network"
