@@ -71,7 +71,7 @@ Click **Deploy with Vercel** above to create a deployment from this repository. 
 - **Title artwork:** [Metahub](https://images.metahub.space/) and catalog-provided artwork
 - **Playback:** third-party embed providers selectable in the player, including VidFast, CineSrc, VidNest, VidSrc, VidSrc.cc, 2Embed, AutoEmbed, SmashyStream, Nxsha, VidLink, and VidKing
 - **Typography:** [Geist](https://fonts.google.com/specimen/Geist) and [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif), served by Google Fonts
-- **Analytics and advertising:** Umami, Adcash, and Bidvertiser integrations are present in the app
+- **Analytics and advertising:** Umami, Adcash, Bidvertiser, and the proxied 4xfreedom and dcengg zones are present in the app
 - **Project and app icon:** [NOTAM-bobk/math_class-streaming](https://github.com/NOTAM-bobk/math_class-streaming)
 
 The app does not host video files. Metadata, artwork, analytics, advertising, and playback are provided by external services and are subject to their own availability and terms. Make sure your use of any third-party content and services complies with applicable rights and laws.
@@ -81,4 +81,3 @@ The app does not host video files. Metadata, artwork, analytics, advertising, an
 <p align="center">
   Part of the <a href="https://mathclass.uk">math_class network</a> · Built with care.
 </p>
-

@@ -1,0 +1,28 @@
+/* ==========================================================================
+   The 4xfreedom and dcengg zones on watch.benlaunches.icu. Both tags load
+   through the same-origin /api/adnet proxy; the in-page tag sizes its own card
+   inside the container, so the row stays tight when a zone has nothing to
+   show.
+   ========================================================================== */
+
+.adnet-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 30px var(--page-x) 34px;
+}
+
+.adnet-slot {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 728px;
+  min-height: 1px;
+}
+
+.adnet-slot img,
+.adnet-slot iframe,
+.adnet-slot video {
+  max-width: 100%;
+}

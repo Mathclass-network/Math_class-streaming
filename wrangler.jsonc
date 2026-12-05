@@ -13,7 +13,8 @@
       "/embed",
       "/embed/*",
       "/api/adcash/*",
-      "/api/bidads/*"
+      "/api/bidads/*",
+      "/api/adnet/*"
     ]
   }
 }
