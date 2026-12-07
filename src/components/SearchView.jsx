@@ -17,6 +17,7 @@ export default function SearchView({
   onToggleSave,
   progressFor,
   focusKey = 0,
+  hideBar = false,
 }) {
   const inputRef = useRef(null);
 
@@ -34,7 +35,13 @@ export default function SearchView({
 
   return (
     <main id="main" className="search-view view-enter">
-      <form
+      {hideBar ? (
+        <header className="search-view-head">
+          <p className="eyebrow">Search</p>
+          <h1>{query ? <>Results for <strong>“{query}”</strong></> : "Find something to watch"}</h1>
+        </header>
+      ) : null}
+      {hideBar ? null : <form
         className="search-view-bar"
         role="search"
         onSubmit={(event) => {
@@ -73,7 +80,7 @@ export default function SearchView({
             <XIcon />
           </button>
         ) : null}
-      </form>
+      </form>}
 
       {search ? (
         <SearchResults
@@ -89,7 +96,7 @@ export default function SearchView({
       ) : (
         <>
           <p className="search-view-hint">
-            Start typing to find a movie, show or actor.
+            {hideBar ? "Type in the search bar above to find a movie, show or actor." : "Start typing to find a movie, show or actor."}
           </p>
           <AdBreak />
         </>

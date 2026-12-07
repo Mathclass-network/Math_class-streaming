@@ -16,6 +16,7 @@ import "./styles/search.css";
 import "./styles/nav.css";
 import "./styles/glass.css";
 import "./styles/browse-glass.css";
+import "./styles/theme.css";
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {

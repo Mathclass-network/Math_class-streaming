@@ -10,8 +10,10 @@ import {
 import AdBreak from "./components/AdBreak.jsx";
 import AdGate from "./components/AdGate.jsx";
 import AdNet from "./components/AdNet.jsx";
-import Header from "./components/Header.jsx";
-import LiquidGlassNav, { useIsWideScreen } from "./components/LiquidGlassNav.jsx";
+import TopBar from "./components/TopBar.jsx";
+import SideNav, { MobileTabs } from "./components/SideNav.jsx";
+import GenreView from "./components/GenreView.jsx";
+import { useIsWideScreen } from "./lib/useIsWideScreen.js";
 import WordmarkFooter from "./components/WordmarkFooter.jsx";
 import Hero from "./components/Hero.jsx";
 import SearchView from "./components/SearchView.jsx";
@@ -25,6 +27,7 @@ import { openAdTab, shouldOpenAdTab } from "./lib/adclicks.js";
 import { catalog } from "./lib/catalog.js";
 import { CHAT_URL, GAMES_URL, HERO, ROWS } from "./lib/constants.js";
 import { relativeTime } from "./lib/format.js";
+import { GENRES } from "./lib/genres.js";
 import { readHistory, recordHistory, writeHistory } from "./lib/history.js";
 import { parseTitlePath, titlePath } from "./lib/routes.js";
 import {
@@ -76,6 +79,16 @@ export default function App() {
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [searchFocus, setSearchFocus] = useState(0);
+  const [genre, setGenre] = useState(null);
+  const [surprising, setSurprising] = useState(false);
+  const [sideCollapsed, setSideCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("mcn_side_collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const topSearchRef = useRef(null);
   const wideScreen = useIsWideScreen();
   const searchToken = useRef(0);
   const searchTimer = useRef(0);
@@ -256,6 +269,7 @@ export default function App() {
     setPlayer(null);
     leaveTitle();
     setView("browse");
+    setGenre(null);
     clearSearch();
     setFilter("all");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -264,6 +278,7 @@ export default function App() {
   const showWatchlist = useCallback(() => {
     setPlayer(null);
     leaveTitle();
+    setGenre(null);
     setView("watchlist");
     clearSearch();
     window.scrollTo(0, 0);
@@ -431,36 +446,67 @@ export default function App() {
   const handleQueryChange = useCallback(
     (value) => {
       setInput(value);
+      if (value.trim()) {
+        if (player) {
+          setPlayer(null);
+          leaveTitle();
+        }
+        setView("search");
+      }
       window.clearTimeout(searchTimer.current);
       searchTimer.current = window.setTimeout(() => runSearch(value), 280);
     },
-    [runSearch]
+    [leaveTitle, player, runSearch]
   );
 
-  const playRandom = useCallback(async () => {
+  // "Surprise me": a random popular title, through the same ad gate as any
+  // other click. The ad-tab check runs before the await so the browser still
+  // treats it as part of the click.
+  const surprise = useCallback(async () => {
+    if (surprising) return;
+    if (shouldOpenAdTab()) openAdTab();
+    setSurprising(true);
+    const type = filter === "series" ? "series" : filter === "movie" ? "movie" : Math.random() < 0.6 ? "movie" : "series";
+    const def = genre
+      ? { type, catalog: "top", genre }
+      : { type, catalog: "top" };
     try {
-      const topMovies = await catalog.browse({ type: "movie", catalog: "top" });
-      const metas = topMovies?.metas || [];
-      if (metas.length > 0) {
-        const pick = metas[Math.floor(Math.random() * metas.length)];
-        playNow(pick, true);
-        return;
+      const data = await catalog.browse(def);
+      const metas = (data?.metas || []).filter((meta) => meta?.id && meta?.name);
+      if (metas.length) {
+        const pick = metas[Math.floor(Math.random() * Math.min(metas.length, 60))];
+        setGate({ meta: pick, autoplay: true });
+      } else {
+        notify("Could not pick a title just now. Try again in a moment.");
       }
-    } catch {}
-
-    const candidateRow = ROWS[Math.floor(Math.random() * ROWS.length)];
-    if (candidateRow) {
-      try {
-        const res = await catalog.browse(candidateRow);
-        const metas = res?.metas || [];
-        if (metas.length) {
-          playNow(metas[Math.floor(Math.random() * metas.length)], true);
-          return;
-        }
-      } catch {}
+    } catch {
+      notify("Could not pick a title just now. Try again in a moment.");
+    } finally {
+      setSurprising(false);
     }
-    notify("Could not pick a title just now. Try again in a moment.");
-  }, [notify, playNow]);
+  }, [filter, genre, notify, surprising]);
+
+  const openGenre = useCallback(
+    (id) => {
+      setPlayer(null);
+      leaveTitle();
+      clearSearch();
+      setGenre(id);
+      setView("genre");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [clearSearch, leaveTitle]
+  );
+
+  const toggleSide = useCallback(() => {
+    setSideCollapsed((value) => {
+      const next = !value;
+      try {
+        localStorage.setItem("mcn_side_collapsed", next ? "1" : "0");
+      } catch {}
+      return next;
+    });
+  }, []);
 
   const applyLocation = useCallback(async () => {
     const parsed = parseTitlePath(window.location.pathname);
@@ -504,9 +550,11 @@ export default function App() {
   const openSearch = useCallback(() => {
     setPlayer(null);
     leaveTitle();
+    setGenre(null);
     setView("search");
     setSearchFocus((n) => n + 1);
     window.scrollTo(0, 0);
+    window.requestAnimationFrame(() => topSearchRef.current?.focus());
   }, [leaveTitle]);
 
   useEffect(() => {
@@ -522,7 +570,10 @@ export default function App() {
       }
       if (document.querySelector('[aria-modal="true"]')) return;
       event.preventDefault();
-      openSearch();
+      if (topSearchRef.current) {
+        topSearchRef.current.focus();
+        topSearchRef.current.select();
+      } else openSearch();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -534,6 +585,7 @@ export default function App() {
       setPlayer(null);
       leaveTitle();
       clearSearch();
+      setGenre(null);
       setView("browse");
       setFilter(next);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -548,6 +600,13 @@ export default function App() {
       else if (id === "shows") goFilter("series");
       else if (id === "watchlist") showWatchlist();
       else if (id === "search") openSearch();
+      else if (id === "continue") {
+        goHome();
+        window.setTimeout(() => {
+          const row = document.getElementById("recent-row");
+          if (row) row.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      }
       else if (id === "settings") setSettingsOpen(true);
     },
     [goFilter, goHome, openSearch, showWatchlist]
@@ -560,6 +619,8 @@ export default function App() {
     ? "settings"
     : !player && (view === "search" || search)
       ? "search"
+      : !player && view === "genre" && genre
+      ? "genre"
       : !player && view === "watchlist"
         ? "watchlist"
       : !player && view === "browse" && filter === "movie"
@@ -593,14 +654,37 @@ export default function App() {
         Skip to content
       </a>
 
-      <Header onHome={goHome} />
-
-      <LiquidGlassNav
-        orientation={wideScreen ? "vertical" : "horizontal"}
-        value={activeNav}
-        onChange={handleNav}
+      <TopBar
+        wide={wideScreen}
+        query={input}
+        inputRef={topSearchRef}
+        onQueryChange={handleQueryChange}
+        onSubmit={submitSearch}
+        onClear={clearSearch}
+        onExitSearch={view === "search" && !search ? goHome : undefined}
+        onOpenSearch={openSearch}
+        onHome={goHome}
+        onSurprise={surprise}
+        surprising={surprising}
+        onWatchlist={showWatchlist}
+        watchCount={watchlist.length}
+        onSettings={openSettings}
       />
 
+      <div className={`app-shell${wideScreen ? " has-side" : ""}${sideCollapsed ? " is-collapsed" : ""}`}>
+      {wideScreen ? (
+        <SideNav
+          active={activeNav}
+          genre={!player && view === "genre" ? genre : null}
+          collapsed={sideCollapsed}
+          onToggleCollapsed={toggleSide}
+          onSelect={handleNav}
+          onGenre={openGenre}
+          watchCount={watchlist.length}
+          recentCount={recent.length}
+        />
+      ) : null}
+      <div className="app-main">
       {player ? (
         <Suspense
           fallback={
@@ -638,6 +722,7 @@ export default function App() {
           isSaved={saved}
           onToggleSave={toggleSave}
           progressFor={progressFor}
+          hideBar={wideScreen}
         />
       ) : view === "watchlist" ? (
         <WatchlistView
@@ -647,8 +732,56 @@ export default function App() {
           onBrowse={goHome}
           progressFor={progressFor}
         />
+      ) : view === "genre" && genre ? (
+        <GenreView
+          genre={genre}
+          onOpen={openPlayer}
+          isSaved={saved}
+          onToggleSave={toggleSave}
+          progressFor={progressFor}
+        />
       ) : (
-        <main id="main" className="view-enter">
+        <main id="main" className="browse-view view-enter">
+          <div className="panel-head">
+            <h1 className="panel-title">
+              <strong>{filter === "movie" ? "Movies" : filter === "series" ? "Shows" : "Home"}</strong>
+              <span>
+                {filter === "movie"
+                  ? "Films from every genre, ready to play"
+                  : filter === "series"
+                    ? "Series with every season and episode"
+                    : "Movies and shows, free and unblocked"}
+              </span>
+            </h1>
+            <div className="segmented" role="tablist" aria-label="Show">
+              {[
+                ["all", "All"],
+                ["movie", "Movies"],
+                ["series", "Shows"],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === id}
+                  className={filter === id ? "is-active" : ""}
+                  onClick={() => goFilter(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {!wideScreen ? (
+            <div className="genre-chips" role="group" aria-label="Genres">
+              {GENRES.map((item) => (
+                <button key={item.id} type="button" className="chip" onClick={() => openGenre(item.id)}>
+                  <item.icon />
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <Hero
             meta={hero.meta}
             status={hero.status}
@@ -674,6 +807,7 @@ export default function App() {
             {filter === "all" ? <AdBreak /> : null}
 
             {filter === "all" && recent.length > 0 ? (
+              <div id="recent-row" className="anchor-row">
               <Shelf
                 title="Recently watched"
                 items={recent}
@@ -693,6 +827,7 @@ export default function App() {
                   </button>
                 }
               />
+              </div>
             ) : null}
 
             {visibleRows.map((row, index) => (
@@ -749,6 +884,10 @@ export default function App() {
         ]}
         credit={{ label: "mathclass.uk", href: "https://mathclass.uk" }}
       />
+      </div>
+      </div>
+
+      {!wideScreen ? <MobileTabs active={activeNav} onSelect={handleNav} /> : null}
 
       <Portal>
         {settingsOpen ? (

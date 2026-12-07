@@ -32,9 +32,35 @@ function Tile({
     setImageFailed(true);
   }, []);
 
+  // A soft 3D tilt that follows the mouse (not touch), with a glare that
+  // tracks the pointer. Written straight to CSS variables to skip re-renders.
+  const handlePointerMove = useCallback((event) => {
+    if (event.pointerType !== "mouse") return;
+    if (document.documentElement.dataset.motion === "reduced") return;
+    const node = event.currentTarget;
+    const rect = node.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - 0.5;
+    const y = (event.clientY - rect.top) / rect.height - 0.5;
+    node.style.setProperty("--rx", `${(-y * 9).toFixed(2)}deg`);
+    node.style.setProperty("--ry", `${(x * 11).toFixed(2)}deg`);
+    node.style.setProperty("--gx", `${((x + 0.5) * 100).toFixed(1)}%`);
+    node.style.setProperty("--gy", `${((y + 0.5) * 100).toFixed(1)}%`);
+  }, []);
+
+  const handlePointerLeave = useCallback((event) => {
+    const node = event.currentTarget;
+    node.style.removeProperty("--rx");
+    node.style.removeProperty("--ry");
+  }, []);
+
   return (
     <article className={`tile${rank ? " is-ranked" : ""}`}>
-      <div className="tile-art" style={{ "--h": hueOf(meta?.id) }}>
+      <div
+        className="tile-art"
+        style={{ "--h": hueOf(meta?.id) }}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+      >
         <button
           type="button"
           className="tile-open"
