@@ -136,11 +136,15 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // Never intercept the player or ad proxy, or unrelated protocols.
+  // Never intercept the player, the ad proxy or the ad frames (an ad frame's
+  // navigation must not be cached as the app shell), or unrelated protocols.
   if (!url.protocol.startsWith("http")) return;
   if (
     url.origin === self.location.origin &&
-    (url.pathname.startsWith("/embed") || url.pathname.startsWith("/api/"))
+    (url.pathname.startsWith("/embed") ||
+      url.pathname.startsWith("/api/") ||
+      url.pathname.startsWith("/bdv-") ||
+      url.pathname === "/ad.html")
   )
     return;
 

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<base target="_blank">
+<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}img,iframe,table{max-width:100%}</style>
+<script src="/bdv-shim.js"></script>
+</head>
+<body>
+<div id="bdv-host"></div>
+<script>
+  // BidVertiser native widget, inside its own sandboxed frame. The page passes
+  // the layout in the query string (rows, cols, mobilecols, textpos, imagewidth).
+  (function () {
+    var OWNER_ID = 2109243;
+    var TAG_PATH = "bidvertiser/tags/active/bdvws.js";
+    var PROXY = "/api/bidads/cdn.hyperpromote.com/" + TAG_PATH;
+    var DIRECT = "https://cdn.hyperpromote.com/" + TAG_PATH;
+    var q = new URLSearchParams(location.search);
+    var id = "ntv_" + OWNER_ID + Date.now() + Math.floor(Math.random() * 1000);
+    var host = document.getElementById("bdv-host");
+    host.id = id;
+
+    var params = {
+      bvwidgetid: id,
+      bvlinksownid: OWNER_ID,
+      rows: q.get("rows") || 1,
+      cols: q.get("cols") || 5,
+      textpos: q.get("textpos") || "left",
+      imagewidth: q.get("imagewidth") || 300,
+      mobilecols: q.get("mobilecols") || 2,
+      cb: Date.now(),
+    };
+    var query = Object.keys(params)
+      .map(function (k) { return k + "=" + encodeURIComponent(params[k]); })
+      .join("&");
+
+    function mount(base, fallback) {
+      var script = document.createElement("script");
+      script.type = "text/javascript";
+      script.async = true;
+      script.src = base + "?" + query;
+      if (fallback) {
+        script.onerror = function () {
+          script.remove();
+          mount(DIRECT, false);
+        };
+      }
+      host.appendChild(script);
+    }
+
+    // A static deploy answers the proxy path with index.html; only use the
+    // proxy when it really returns the tag.
+    var done = false;
+    var timer = setTimeout(function () {
+      if (done) return;
+      done = true;
+      mount(DIRECT, false);
+    }, 2500);
+    fetch(PROXY + "?" + query, { method: "HEAD", cache: "no-store" })
+      .then(function (r) {
+        var type = r.headers.get("content-type") || "";
+        return r.ok && /javascript|ecmascript/i.test(type);
+      })
+      .catch(function () { return false; })
+      .then(function (proxied) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        mount(proxied ? PROXY : DIRECT, proxied);
+      });
+  })();
+</script>
+</body>
+</html>
