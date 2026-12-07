@@ -217,8 +217,9 @@ export default function App() {
     window.scrollTo(0, 0);
   }, []);
 
-  // Every click on a show opens the ad first; continuing plays it. Every third
-  // click also opens a sponsored page in a new tab. The call has to stay
+  // Every click on a show opens the ad first (with the BidVertiser banner);
+  // continuing plays it. Every second click also opens the sponsor's smart
+  // link in a new tab. The call has to stay
   // inside the click handler or the browser blocks the tab.
   const openPlayer = useCallback((meta, autoplay = true) => {
     if (!meta) return;

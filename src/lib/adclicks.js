@@ -1,8 +1,10 @@
-// Every third click on a title also opens a sponsored page in a new tab. The
-// count is kept in localStorage so the cadence holds across reloads instead of
+// Every second click on a title also opens the sponsor's smart link in a new
+// tab. The BidVertiser banner only shows inside the ad gate and is never opened
+// as a tab. The count is kept in localStorage so the cadence holds across reloads instead of
 // restarting at zero every visit.
 const KEY = "math_class_ad_click_count";
-const EVERY = 3;
+const EVERY = 2;
+const SMART_LINK = "https://asiafilm.org/4/a4cde414575965d242593c10e8c5b999";
 
 let count = null;
 
@@ -26,7 +28,7 @@ function saveCount(value) {
   }
 }
 
-// True on every third call, then the cadence starts again.
+// True on every second call, then the cadence starts again.
 export function shouldOpenAdTab() {
   const next = readCount() + 1;
   if (next < EVERY) {
@@ -40,7 +42,7 @@ export function shouldOpenAdTab() {
 // Must run inside the click handler: a tab opened any later is popup-blocked.
 export function openAdTab() {
   try {
-    const tab = window.open("/ad.html", "_blank");
+    const tab = window.open(SMART_LINK, "_blank");
     if (tab) tab.opener = null;
   } catch {
     // The browser refused the tab; the ad gate still shows its sponsored slot.
