@@ -1,4 +1,4 @@
-# math_class:network
+# math_class:netwrk
 
 <p align="center">
   <img src="public/app-icon.svg" alt="math_class:network app icon" width="112" />
