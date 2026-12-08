@@ -13,6 +13,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--nav-h) + 16px);
+  /* Nothing may drag the page sideways; wide rows scroll inside themselves. */
+  overflow-x: clip;
 }
 
 body {
