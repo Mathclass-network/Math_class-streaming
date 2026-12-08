@@ -109,8 +109,12 @@ h1, h2, h3, h4,
 }
 
 .topbar {
-  position: sticky;
+  /* Fixed, not sticky: the bar stays put even inside a page that clips its
+     horizontal overflow (sticky breaks in that case in Safari). */
+  position: fixed;
   top: 0;
+  right: 0;
+  left: 0;
   z-index: 60;
   display: flex;
   align-items: center;
@@ -127,7 +131,6 @@ h1, h2, h3, h4,
 }
 @media (min-width: 900px) {
   .topbar {
-    top: 12px;
     margin: 12px 12px 0;
     padding: 0 10px 0 8px;
     border-width: 1px;
@@ -402,13 +405,14 @@ h1, h2, h3, h4,
 
 .app-shell {
   display: block;
-  padding: 10px 0 0;
+  /* The bar is out of flow now, so the shell carries its height. */
+  padding: calc(var(--top-h) + 10px) 0 0;
 }
 .app-shell.has-side {
   display: grid;
   grid-template-columns: var(--side-w) minmax(0, 1fr);
   gap: var(--gap);
-  padding: var(--gap);
+  padding: calc(var(--top-h) + 24px) var(--gap) var(--gap);
   align-items: start;
 }
 .app-shell.has-side.is-collapsed {

@@ -81,13 +81,8 @@ export default function App() {
   const [searchFocus, setSearchFocus] = useState(0);
   const [genre, setGenre] = useState(null);
   const [surprising, setSurprising] = useState(false);
-  const [sideCollapsed, setSideCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem("mcn_side_collapsed") === "1";
-    } catch {
-      return false;
-    }
-  });
+  // The side rail starts closed on every load; the button in its foot opens it.
+  const [sideCollapsed, setSideCollapsed] = useState(true);
   const topSearchRef = useRef(null);
   const wideScreen = useIsWideScreen();
   const searchToken = useRef(0);
@@ -499,13 +494,7 @@ export default function App() {
   );
 
   const toggleSide = useCallback(() => {
-    setSideCollapsed((value) => {
-      const next = !value;
-      try {
-        localStorage.setItem("mcn_side_collapsed", next ? "1" : "0");
-      } catch {}
-      return next;
-    });
+    setSideCollapsed((value) => !value);
   }, []);
 
   const applyLocation = useCallback(async () => {
