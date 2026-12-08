@@ -100,7 +100,6 @@ export default function TopBar({
               <span className="brand-menu-icon"><FilmIcon /></span>
               <span>
                 <strong>Unblocked movies</strong>
-                <small>You're on the movies site</small>
               </span>
             </a>
             <a
@@ -114,7 +113,6 @@ export default function TopBar({
               <span className="brand-menu-icon"><GamepadIcon /></span>
               <span>
                 <strong>Unblocked games</strong>
-                <small>Open math_games in a new tab</small>
               </span>
             </a>
           </div>

@@ -1537,3 +1537,60 @@ html[data-motion="reduced"] *::after {
     font-size: 12.5px !important;
   }
 }
+
+/* ---------- Layout fixes: no sideways page scroll, header flush to top ---- */
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+#root,
+.app-shell,
+.app-main,
+.browse-view,
+.genre-view,
+.search-view,
+.watchlist {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Shelves still scroll sideways, but never drag the page or trigger back-swipe. */
+.shelf,
+.genre-chips {
+  overscroll-behavior-x: contain;
+}
+
+/* Ads never scroll sideways inside their slot: they're centred and clipped. */
+.ad-row,
+.ad-row-slot,
+.ad-slot-host,
+.adnet-row {
+  max-width: 100%;
+  overflow: hidden !important;
+}
+.ad-row iframe,
+.ad-slot-host iframe,
+.adnet-row iframe {
+  display: block;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+@media (min-width: 900px) {
+  .topbar {
+    top: 0;
+    margin: 0;
+    padding: 0 16px 0 14px;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: var(--panel);
+    box-shadow: 0 8px 24px -18px rgba(0, 0, 0, 0.9);
+  }
+  .side-nav {
+    top: calc(var(--top-h) + var(--gap) + 1px);
+    height: calc(100vh - var(--top-h) - 2 * var(--gap) - 1px);
+  }
+}

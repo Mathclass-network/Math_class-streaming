@@ -40,15 +40,7 @@ export default function WatchlistView({
     <main id="main" className="watchlist view-enter">
       <header className="page-head watchlist-head glass-panel">
         <div>
-          <p className="eyebrow">Watchlist</p>
-          <h1>Saved for later</h1>
-          <p className="page-sub">
-            {items.length
-              ? `${movies.length} movie${movies.length === 1 ? "" : "s"} · ${
-                  shows.length
-                } show${shows.length === 1 ? "" : "s"} · stored on this device`
-              : "Movies and shows you save live here, stored on this device."}
-          </p>
+          <h1>Watchlist</h1>
         </div>
       </header>
 

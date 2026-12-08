@@ -6,8 +6,8 @@ export const HERO = { type: "movie", id: "tt1375666" };
 export const PAGE_SIZE = 14;
 
 export const ROWS = [
-  { key: "trending", title: "Trending now", note: "What everyone is watching", type: "movie", catalog: "top" },
-  { key: "new", title: "New releases", note: "Fresh in 2026", type: "movie", catalog: "year", genre: "2026" },
+  { key: "trending", title: "Trending now", type: "movie", catalog: "top" },
+  { key: "new", title: "New releases", type: "movie", catalog: "year", genre: "2026" },
   { key: "action", title: "Action", type: "movie", catalog: "top", genre: "Action" },
   { key: "adventure", title: "Adventure", type: "movie", catalog: "top", genre: "Adventure" },
   { key: "comedy", title: "Comedy", type: "movie", catalog: "top", genre: "Comedy" },
@@ -20,7 +20,7 @@ export const ROWS = [
   { key: "sci-fi", title: "Sci-Fi", type: "movie", catalog: "top", genre: "Sci-Fi" },
   { key: "thriller", title: "Thriller", type: "movie", catalog: "top", genre: "Thriller" },
   { key: "animation", title: "Animation", type: "movie", catalog: "top", genre: "Animation" },
-  { key: "series", title: "TV shows", note: "Series to settle into", type: "series", catalog: "top" },
+  { key: "series", title: "TV shows", type: "series", catalog: "top" },
   { key: "series-crime", title: "Crime shows", type: "series", catalog: "top", genre: "Crime" },
   { key: "series-comedy", title: "Comedy shows", type: "series", catalog: "top", genre: "Comedy" },
   { key: "series-drama", title: "Drama shows", type: "series", catalog: "top", genre: "Drama" },

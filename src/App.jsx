@@ -83,7 +83,7 @@ export default function App() {
   const [surprising, setSurprising] = useState(false);
   const [sideCollapsed, setSideCollapsed] = useState(() => {
     try {
-      return localStorage.getItem("mcn_side_collapsed") === "1";
+      return localStorage.getItem("mcn_side_open") !== "1";
     } catch {
       return false;
     }
@@ -502,7 +502,7 @@ export default function App() {
     setSideCollapsed((value) => {
       const next = !value;
       try {
-        localStorage.setItem("mcn_side_collapsed", next ? "1" : "0");
+        localStorage.setItem("mcn_side_open", next ? "0" : "1");
       } catch {}
       return next;
     });
@@ -745,13 +745,6 @@ export default function App() {
           <div className="panel-head">
             <h1 className="panel-title">
               <strong>{filter === "movie" ? "Movies" : filter === "series" ? "Shows" : "Home"}</strong>
-              <span>
-                {filter === "movie"
-                  ? "Films from every genre, ready to play"
-                  : filter === "series"
-                    ? "Series with every season and episode"
-                    : "Movies and shows, free and unblocked"}
-              </span>
             </h1>
             <div className="segmented" role="tablist" aria-label="Show">
               {[
@@ -857,7 +850,6 @@ export default function App() {
         name="math_class:network"
         legalName="math_class network"
         year={2026}
-        description="Movies and shows with instant playback, part of the math_class unblocked games network."
         columns={[
           {
             title: "Network",
@@ -866,19 +858,6 @@ export default function App() {
               { label: "Home", href: "https://mathclasshome.vercel.app" },
               { label: "Chat", href: CHAT_URL },
               { label: "YouTube", href: "https://math-class-yt.vercel.app" },
-            ],
-          },
-          {
-            title: "Sources",
-            links: [
-              { label: "Cinemeta", href: "https://v3-cinemeta.strem.io" },
-              { label: "VidFast", href: "https://vidfast.pro" },
-              { label: "VidSrc.cc", href: "https://vidsrc.cc" },
-              { label: "2Embed", href: "https://2embed.cc" },
-              {
-                label: "Source on GitHub",
-                href: "https://github.com/NOTAM-bobk/math_class-streaming",
-              },
             ],
           },
         ]}

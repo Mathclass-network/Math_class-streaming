@@ -1,4 +1,3 @@
-import { FlameIcon } from "./NavIcons.jsx";
 import { useEffect, useState } from "react";
 import Facts from "./Facts.jsx";
 import { BookmarkIcon, PlayIcon } from "./Icons.jsx";
@@ -76,8 +75,6 @@ export default function Hero({
       ) : (
         <div className="billboard-body" key={meta?.id || "hero"}>
           <p className="hero-eyebrow">
-            <FlameIcon className="hero-flame" />
-            Editor's pick
             <span className="hero-kind">{meta?.type === "series" ? "Series" : "Film"}</span>
           </p>
 

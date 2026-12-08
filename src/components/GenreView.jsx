@@ -65,13 +65,7 @@ export default function GenreView({ genre, onOpen, isSaved, onToggleSave, progre
           {info?.icon ? <info.icon /> : null}
         </span>
         <div className="genre-head-copy">
-          <p className="eyebrow">Genre</p>
           <h1>{info?.label || genre}</h1>
-          <p className="page-sub">
-            {data.status === "loading"
-              ? "Loading titles…"
-              : `${data.movie.length} films · ${data.series.length} series`}
-          </p>
         </div>
       </header>
 

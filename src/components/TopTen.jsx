@@ -61,20 +61,13 @@ export default function TopTen({
     });
   };
 
-  const today = new Date().toLocaleDateString(undefined, {
-    month: "long",
-    day: "numeric",
-  });
-
   return (
     <section className="row top-ten" style={{ "--i": index }}>
       <div className="shelf-head">
         <div className="shelf-heading">
           <h2>Top 10 today</h2>
-          <p className="row-note">Trending right now · {today}</p>
         </div>
         <div className="shelf-actions">
-          <span className="rank-pill">Live</span>
           <button
             type="button"
             className="arrow"

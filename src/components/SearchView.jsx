@@ -37,7 +37,6 @@ export default function SearchView({
     <main id="main" className="search-view view-enter">
       {hideBar ? (
         <header className="search-view-head">
-          <p className="eyebrow">Search</p>
           <h1>{query ? <>Results for <strong>“{query}”</strong></> : "Find something to watch"}</h1>
         </header>
       ) : null}
@@ -96,7 +95,7 @@ export default function SearchView({
       ) : (
         <>
           <p className="search-view-hint">
-            {hideBar ? "Type in the search bar above to find a movie, show or actor." : "Start typing to find a movie, show or actor."}
+            Search for a movie, show or actor.
           </p>
           <AdBreak />
         </>
