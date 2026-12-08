@@ -115,9 +115,14 @@ h1, h2, h3, h4,
   display: flex;
   align-items: center;
   gap: 12px;
+  /* Installed iPads (and phones) draw the status bar over the page, so the
+     bar owns that inset instead of letting the status bar eat its top half. */
   height: var(--top-h);
+  height: calc(var(--top-h) + env(safe-area-inset-top, 0px));
   margin: 0;
   padding: 0 12px;
+  padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0
+    max(12px, env(safe-area-inset-left, 0px));
   border-radius: 0;
   border-width: 0 0 1px;
   background: rgba(22, 22, 22, 0.86);
@@ -780,7 +785,7 @@ h1, h2, h3, h4,
 
 .billboard {
   margin: 0 var(--page-x) var(--gap) !important;
-  min-height: clamp(340px, 52vh, 500px) !important;
+  min-height: clamp(380px, 56vh, 540px) !important;
   border: 1px solid var(--line) !important;
   border-radius: 20px !important;
   background: var(--panel) !important;
@@ -791,15 +796,29 @@ h1, h2, h3, h4,
 .app-shell.has-side .billboard {
   margin: 0 0 var(--gap) !important;
 }
+/* The cover fills the whole card: the scrim, not a hard vertical edge, decides
+   where the art gives way to the copy. */
 .billboard-media {
-  inset: 0 0 0 28% !important;
+  inset: 0 !important;
+  overflow: hidden;
 }
 .billboard-media img {
-  object-position: center 20% !important;
+  object-position: center 22% !important;
+  /* A touch of grade keeps white type readable wherever the art lands. */
+  filter: saturate(0.98) contrast(1.02) brightness(0.86) !important;
 }
 .billboard-scrim {
-  background: linear-gradient(90deg, #1d1d1d 0%, rgba(29, 29, 29, 0.92) 22%, rgba(29, 29, 29, 0.35) 55%, rgba(29, 29, 29, 0) 75%),
-    linear-gradient(0deg, rgba(29, 29, 29, 0.9) 0%, rgba(29, 29, 29, 0) 42%) !important;
+  background: linear-gradient(
+      90deg,
+      #1d1d1d 0%,
+      rgba(29, 29, 29, 0.97) 28%,
+      rgba(29, 29, 29, 0.9) 46%,
+      rgba(29, 29, 29, 0.58) 62%,
+      rgba(29, 29, 29, 0.18) 78%,
+      rgba(29, 29, 29, 0) 88%
+    ),
+    linear-gradient(0deg, #1d1d1d 0%, rgba(29, 29, 29, 0.62) 16%, rgba(29, 29, 29, 0) 48%),
+    linear-gradient(180deg, rgba(29, 29, 29, 0.55) 0%, rgba(29, 29, 29, 0) 24%) !important;
 }
 .billboard-body {
   position: relative;
@@ -871,22 +890,59 @@ h1, h2, h3, h4,
   width: 26px !important;
   background: var(--accent) !important;
 }
+/* Tablets and phones: a proper cover — art on top, the billing block on the
+   panel below, so no line of copy has to sit across a face. */
 @media (max-width: 899px) {
   .billboard {
-    min-height: 460px !important;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0 !important;
   }
   .billboard-media {
-    inset: 0 !important;
+    position: relative;
+    inset: auto !important;
+    z-index: 0;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 46vh;
+    background: #101010;
+  }
+  .billboard-media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-position: center 26% !important;
+  }
+  /* Feather the art into the panel instead of ending it on a hard line. */
+  .billboard-media::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 32%;
+    background: linear-gradient(0deg, var(--panel), rgba(29, 29, 29, 0));
+    pointer-events: none;
   }
   .billboard-scrim {
-    background: linear-gradient(0deg, #1d1d1d 8%, rgba(29, 29, 29, 0.85) 42%, rgba(29, 29, 29, 0.1) 80%) !important;
+    display: none !important;
   }
   .billboard-body {
+    max-width: 100% !important;
     padding: 20px !important;
   }
   .billboard-actions .btn {
     height: 42px;
     padding: 0 16px;
+  }
+}
+@media (min-width: 720px) and (max-width: 899px) {
+  .billboard-media {
+    aspect-ratio: 16 / 7;
+  }
+  .billboard-body {
+    padding: 24px 26px 26px !important;
   }
 }
 
@@ -1590,15 +1646,18 @@ body {
   .topbar {
     top: 0;
     margin: 0;
-    padding: 0 16px 0 14px;
+    padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0
+      max(14px, env(safe-area-inset-left, 0px));
     border-width: 0 0 1px;
     border-radius: 0;
     background: var(--panel);
     box-shadow: 0 8px 24px -18px rgba(0, 0, 0, 0.9);
   }
   .side-nav {
-    top: calc(var(--top-h) + var(--gap) + 1px);
-    height: calc(100vh - var(--top-h) - 2 * var(--gap) - 1px);
+    top: calc(var(--top-h) + env(safe-area-inset-top, 0px) + var(--gap) + 1px);
+    height: calc(
+      100vh - var(--top-h) - env(safe-area-inset-top, 0px) - 2 * var(--gap) - 1px
+    );
   }
 }
 
@@ -1713,5 +1772,203 @@ body {
   .topbar-sites .site-wrap:nth-child(n + 4),
   .topbar-sites > a.site-btn:nth-child(n + 4) {
     display: none;
+  }
+}
+
+/* ---------- Header fitting on tablets -------------------------------------- */
+
+/* iPad portrait keeps the search field in the bar, so the row gets its own
+   spacing and slightly larger targets instead of phone-sized dots. */
+@media (min-width: 720px) and (max-width: 899px) {
+  .topbar {
+    gap: 10px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .topbar-sites {
+    gap: 6px;
+  }
+  .site-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .topbar-search {
+    min-width: 0;
+  }
+  .topbar-search input {
+    height: 38px;
+    font-size: 13.5px;
+  }
+  .topbar-actions {
+    gap: 6px;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* ---------- Micro-interactions --------------------------------------------- */
+
+/* The bar settles in once, then only its surface answers the pointer. */
+@keyframes topbarDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.topbar {
+  animation: topbarDrop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.site-btn {
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms ease, filter 180ms ease;
+}
+.site-btn:hover {
+  transform: translateY(-2px) scale(1.06);
+}
+.site-btn:active {
+  transform: translateY(0) scale(0.92);
+}
+/* A slow breath on the ring marks the site you are on. */
+@keyframes siteCurrent {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+  }
+}
+.site-btn.is-current {
+  animation: siteCurrent 4.5s ease-in-out infinite;
+}
+
+.icon-btn svg {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.icon-btn:hover:not(:disabled) svg {
+  transform: scale(1.12) rotate(-3deg);
+}
+.icon-btn:active:not(:disabled) svg {
+  transform: scale(0.9);
+}
+@keyframes panicWiggle {
+  25% {
+    transform: rotate(-9deg) scale(1.06);
+  }
+  75% {
+    transform: rotate(9deg) scale(1.06);
+  }
+}
+.icon-btn.is-panic:hover svg {
+  animation: panicWiggle 420ms ease-in-out;
+}
+
+.topbar-search-icon {
+  transition: color 200ms ease, transform 200ms ease;
+}
+.topbar-search:focus-within .topbar-search-icon {
+  color: #fff;
+  transform: scale(1.08);
+}
+
+/* Billboard: the billing rises in order on every new title, while the cover
+   drifts slowly so the card never reads as a frozen still. */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.billboard-body > h1 {
+  animation: heroRise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.billboard-body > .facts {
+  animation: heroRise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+}
+.billboard-body > .billboard-copy {
+  animation: heroRise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+}
+.billboard-body > .billboard-actions {
+  animation: heroRise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) 180ms both;
+}
+.billboard-body > .billboard-dots {
+  animation: heroRise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) 240ms both;
+}
+@keyframes heroDrift {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.08) translate3d(-1.4%, -1%, 0);
+  }
+}
+.billboard-media img {
+  animation: heroZoom 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    heroDrift 26s ease-in-out 1100ms infinite alternate;
+}
+
+.billboard-dots span {
+  transition: width 300ms cubic-bezier(0.2, 0.8, 0.2, 1), background 220ms ease,
+    opacity 220ms ease;
+}
+.billboard-dots span:hover {
+  background: rgba(255, 255, 255, 0.45) !important;
+}
+
+.btn svg {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.btn-primary:hover:not(:disabled) svg {
+  transform: scale(1.1) rotate(-4deg);
+}
+.btn-quiet:hover:not(:disabled) svg {
+  transform: scale(1.08);
+}
+
+.segmented button {
+  transition: color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+.segmented button:active {
+  transform: scale(0.96);
+}
+
+.tile-play {
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 240ms ease, opacity 200ms ease;
+}
+.tile:hover .tile-play {
+  transform: scale(1.08);
+}
+
+.arrow svg {
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.arrow:hover:not(:disabled) svg {
+  transform: translateX(1.5px) scale(1.06);
+}
+
+/* Anyone who asked for less motion keeps the layout without the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .topbar,
+  .site-btn.is-current,
+  .icon-btn.is-panic:hover svg,
+  .billboard-body > h1,
+  .billboard-body > .facts,
+  .billboard-body > .billboard-copy,
+  .billboard-body > .billboard-actions,
+  .billboard-body > .billboard-dots,
+  .billboard-media img {
+    animation: none !important;
   }
 }

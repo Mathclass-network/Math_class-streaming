@@ -655,7 +655,6 @@ export default function App() {
       </a>
 
       <TopBar
-        wide={wideScreen}
         query={input}
         inputRef={topSearchRef}
         onQueryChange={handleQueryChange}

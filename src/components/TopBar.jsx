@@ -8,6 +8,7 @@ import {
   ShuffleLineIcon,
 } from "./NavIcons.jsx";
 import { triggerPanic, usePanicShortcut } from "./PanicButton.jsx";
+import { useIsWideScreen } from "../lib/useIsWideScreen.js";
 
 // The top bar, same as the games site: the network's sites as round logo
 // buttons on the left, search in the middle, actions and panic on the right.
@@ -122,7 +123,6 @@ function NetworkSiteButton({ site }) {
   );
 }
 export default function TopBar({
-  wide,
   query,
   inputRef,
   onQueryChange,
@@ -138,6 +138,9 @@ export default function TopBar({
   onSettings,
 }) {
   usePanicShortcut();
+  // Tablets in portrait still have room for the field; only phones fold it
+  // away behind the search icon.
+  const inlineSearch = useIsWideScreen("(min-width: 720px)");
 
   const handleKeyDown = (event) => {
     if (event.key !== "Escape") return;
@@ -157,7 +160,7 @@ export default function TopBar({
         ))}
       </nav>
 
-      {wide ? (
+      {inlineSearch ? (
         <form
           className="topbar-search"
           role="search"
@@ -201,7 +204,7 @@ export default function TopBar({
       ) : null}
 
       <div className="topbar-actions">
-        {!wide ? (
+        {!inlineSearch ? (
           <button type="button" className="icon-btn" aria-label="Search" onClick={onOpenSearch}>
             <SearchLineIcon />
           </button>
@@ -216,7 +219,7 @@ export default function TopBar({
         >
           <ShuffleLineIcon />
         </button>
-        {wide ? (
+        {inlineSearch ? (
           <button
             type="button"
             className="icon-btn"
