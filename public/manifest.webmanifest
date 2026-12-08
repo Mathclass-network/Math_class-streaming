@@ -1,9 +1,9 @@
 {
   "id": "/",
-  "name": "math_class:network",
+  "name": "math_class:network — Educational streaming",
   "short_name": "math_class",
   "lang": "en",
-  "description": "math_class:network — movies and shows with instant playback, part of the math_class unblocked games network.",
+  "description": "An educational streaming site for students and teachers, with curriculum-friendly films, documentaries, shows and study resources.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -11,7 +11,7 @@
   "orientation": "any",
   "background_color": "#161616",
   "theme_color": "#161616",
-  "categories": ["entertainment", "video"],
+  "categories": ["education", "productivity"],
   "icons": [
     {
       "src": "/app-icon.svg",

@@ -25,7 +25,7 @@ import WatchlistView from "./components/WatchlistView.jsx";
 import { BookmarkIcon } from "./components/Icons.jsx";
 import { openAdTab, shouldOpenAdTab } from "./lib/adclicks.js";
 import { catalog } from "./lib/catalog.js";
-import { CHAT_URL, GAMES_URL, HERO, ROWS } from "./lib/constants.js";
+import { CHAT_URL, GAMES_URL, HERO, ROWS, SITE_TITLE } from "./lib/constants.js";
 import { relativeTime } from "./lib/format.js";
 import { GENRES } from "./lib/genres.js";
 import { readHistory, recordHistory, writeHistory } from "./lib/history.js";
@@ -109,7 +109,7 @@ export default function App() {
   );
 
   const leaveTitle = useCallback(() => {
-    document.title = "math_class:network";
+    document.title = SITE_TITLE;
     if (window.location.pathname !== "/") {
       window.history.pushState(null, "", "/");
     }
@@ -261,7 +261,7 @@ export default function App() {
     setSearch(null);
     setInput("");
     window.history.replaceState(null, "", "/");
-    document.title = "math_class:network";
+    document.title = SITE_TITLE;
     window.scrollTo(0, 0);
   }, []);
 
@@ -512,7 +512,7 @@ export default function App() {
     const parsed = parseTitlePath(window.location.pathname);
     if (!parsed) {
       setPlayer(null);
-      document.title = "math_class:network";
+      document.title = SITE_TITLE;
       const query = new URLSearchParams(window.location.search).get("q");
       if (query) {
         setView("search");
@@ -534,7 +534,7 @@ export default function App() {
     } catch {
       window.history.replaceState(null, "", "/");
       setPlayer(null);
-      document.title = "math_class:network";
+      document.title = SITE_TITLE;
       notify("That link does not match a title");
     }
   }, [notify, submitSearch]);
@@ -790,8 +790,6 @@ export default function App() {
               <TopTen
                 index={0}
                 onOpen={openPlayer}
-                isSaved={saved}
-                onToggleSave={toggleSave}
                 progressFor={progressFor}
               />
             ) : null}
@@ -804,8 +802,6 @@ export default function App() {
                 title="Recently watched"
                 items={recent}
                 onOpen={openPlayer}
-                isSaved={saved}
-                onToggleSave={toggleSave}
                 progressFor={progressFor}
                 index={1}
                 metaText={(item) => `Watched ${relativeTime(item.watchedAt)}`}
@@ -829,8 +825,6 @@ export default function App() {
                   note={row.note}
                   def={row}
                   onOpen={openPlayer}
-                  isSaved={saved}
-                  onToggleSave={toggleSave}
                   progressFor={progressFor}
                   index={index + (filter === "all" ? 2 : 1)}
                 />

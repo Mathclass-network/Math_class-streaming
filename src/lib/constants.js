@@ -1,3 +1,4 @@
+export const SITE_TITLE = "math_class:network — Educational streaming";
 export const GAMES_URL = "https://poly2.benlaunches.icu";
 export const CHAT_URL = "https://chat.mathclass.uk";
 export const PANIC_URL = "https://classroom.google.com/";

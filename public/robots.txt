@@ -1,2 +1,25 @@
+# This site is not listed in any search engine, and no crawler is welcome.
 User-agent: *
-Allow: /
+Disallow: /
+
+# Named crawlers are refused explicitly as well, including AI and archive bots.
+User-agent: Googlebot
+Disallow: /
+
+User-agent: Bingbot
+Disallow: /
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /

@@ -12,6 +12,7 @@ import {
 import adcash from "./adcash.js";
 import adnet from "./adnet.js";
 import bidads from "./bidads.js";
+import { isCrawlerUserAgent } from "./crawlers.js";
 
 async function embed(request) {
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -59,6 +60,18 @@ async function embed(request) {
 
 export default {
   async fetch(request, env, ctx) {
+    // Crawlers get a closed door rather than the page.
+    if (isCrawlerUserAgent(request.headers.get("user-agent"))) {
+      return new Response("Not available to crawlers.", {
+        status: 404,
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "x-robots-tag": "noindex, nofollow, noarchive, nosnippet, noimageindex",
+          "cache-control": "no-store",
+        },
+      });
+    }
+
     const url = new URL(request.url);
 
     if (url.pathname === "/embed" || url.pathname.startsWith("/embed/")) {

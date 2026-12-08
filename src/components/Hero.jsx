@@ -61,8 +61,6 @@ export default function Hero({
             <span className="sk-pill skeleton" />
             <span className="sk-title skeleton" />
             <span className="sk-facts skeleton" />
-            <span className="sk-text skeleton" />
-            <span className="sk-text skeleton is-short" />
             <span className="sk-buttons">
               <span className="sk-button skeleton" />
               <span className="sk-button skeleton" />
@@ -79,12 +77,12 @@ export default function Hero({
 
           <Facts meta={meta} />
 
-          <p className="billboard-copy">
-            {meta?.description ||
-              (status === "error"
-                ? "The catalog could not be reached. Check your connection and reload the page."
-                : "")}
-          </p>
+          {status === "error" ? (
+            <p className="billboard-copy">
+              The catalog could not be reached. Check your connection and reload
+              the page.
+            </p>
+          ) : null}
 
           <div className="billboard-actions">
             <button
