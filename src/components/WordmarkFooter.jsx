@@ -76,10 +76,6 @@ export default function WordmarkFooter({
         )}
       </div>
 
-      {/* the name, set large and fading into the background */}
-      <p className="wf-giant" aria-hidden="true">
-        {name}
-      </p>
     </footer>
   );
 }

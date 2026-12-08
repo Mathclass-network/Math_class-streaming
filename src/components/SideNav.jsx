@@ -33,7 +33,6 @@ function Item({ id, label, icon: Icon, active, collapsed, count, onSelect }) {
     >
       <Icon className="side-icon" />
       {collapsed ? null : <span className="side-label">{label}</span>}
-      {!collapsed && count ? <span className="side-count">{count}</span> : null}
     </button>
   );
 }

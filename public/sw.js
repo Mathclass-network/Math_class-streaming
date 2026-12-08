@@ -1,5 +1,5 @@
 /* math_class:network service worker — offline shell + cached catalog + saved covers */
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL_CACHE = `mcn-shell-${VERSION}`;
 const RUNTIME_CACHE = `mcn-runtime-${VERSION}`;
 const API_CACHE = `mcn-api-${VERSION}`;

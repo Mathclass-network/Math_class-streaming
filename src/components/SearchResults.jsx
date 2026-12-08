@@ -2,7 +2,6 @@ import AdBreak from "./AdBreak.jsx";
 import PeopleRow from "./PeopleRow.jsx";
 import Shelf from "./Shelf.jsx";
 
-const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 // Actors first, then the movies with the name, then the shows with the name.
 export default function SearchResults({
@@ -92,14 +91,12 @@ export default function SearchResults({
         <>
           <PeopleRow
             title="Actors"
-            note={`Matching “${search.query}”`}
             people={actors}
             index={0}
           />
 
           <Shelf
             title="Movies"
-            note={plural(movies.length, "movie")}
             items={movies}
             status={movies.length ? "ready" : "empty"}
             emptyMessage={`No movies match “${search.query}”.`}
@@ -114,7 +111,6 @@ export default function SearchResults({
 
           <Shelf
             title="Shows"
-            note={plural(shows.length, "show")}
             items={shows}
             status={shows.length ? "ready" : "empty"}
             emptyMessage={`No shows match “${search.query}”.`}

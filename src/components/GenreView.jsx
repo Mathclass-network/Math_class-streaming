@@ -61,9 +61,6 @@ export default function GenreView({ genre, onOpen, isSaved, onToggleSave, progre
   return (
     <main id="main" className="genre-view view-enter">
       <header className="genre-head" style={{ "--gh": info?.hue ?? 45 }}>
-        <span className="genre-badge" aria-hidden="true">
-          {info?.icon ? <info.icon /> : null}
-        </span>
         <div className="genre-head-copy">
           <h1>{info?.label || genre}</h1>
         </div>
@@ -72,9 +69,9 @@ export default function GenreView({ genre, onOpen, isSaved, onToggleSave, progre
       <div className="genre-controls">
         <div className="segmented" role="tablist" aria-label="Type">
           {[
-            ["movie", "Films", data.movie.length],
-            ["series", "Series", data.series.length],
-          ].map(([id, label, n]) => (
+            ["movie", "Films"],
+            ["series", "Series"],
+          ].map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -84,7 +81,6 @@ export default function GenreView({ genre, onOpen, isSaved, onToggleSave, progre
               onClick={() => setType(id)}
             >
               {label}
-              {data.status === "ready" ? <span className="seg-count">{n}</span> : null}
             </button>
           ))}
         </div>
@@ -150,7 +146,6 @@ export default function GenreView({ genre, onOpen, isSaved, onToggleSave, progre
             <div className="load-more">
               <button type="button" className="btn btn-quiet" onClick={() => setCount((n) => n + STEP)}>
                 Show more
-                <span className="seg-count">{items.length - count}</span>
               </button>
             </div>
           ) : null}

@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { GAMES_URL } from "../lib/constants.js";
-import { FilmIcon, GamepadIcon, XIcon } from "./Icons.jsx";
+import { XIcon } from "./Icons.jsx";
 import {
   BookmarkLineIcon,
-  ChevronDownLine,
   SearchLineIcon,
   SettingsLineIcon,
   ShieldLineIcon,
@@ -11,9 +9,118 @@ import {
 } from "./NavIcons.jsx";
 import { triggerPanic, usePanicShortcut } from "./PanicButton.jsx";
 
-// The top bar, in the games site's layout: network switcher on the left, the
-// search field in the middle (with its "/" shortcut), quick actions and the
-// panic button on the right. On phones the field folds into a search button.
+// The top bar, same as the games site: the network's sites as round logo
+// buttons on the left, search in the middle, actions and panic on the right.
+
+// Same list and order as the games site's header.
+const NETWORK_SITES = [
+  {
+    id: "games",
+    label: "Unblocked games",
+    href: "https://games.mathclass.uk",
+    logo: "/images/network/games.svg",
+    menu: [
+      { label: "games.mathclass.uk", href: "https://games.mathclass.uk" },
+      { label: "poly2.benlaunches.icu", href: "https://poly2.benlaunches.icu" },
+      { label: "games.base31.org", href: "https://games.base31.org" },
+    ],
+  },
+  {
+    id: "movies",
+    label: "Unblocked movies",
+    href: "https://watch.benlaunches.icu",
+    logo: "/images/network/movies.png",
+    current: true,
+    menu: [
+      { label: "watch.benlaunches.icu", href: "https://watch.benlaunches.icu" },
+      { label: "videos.mathclass.uk", href: "https://videos.mathclass.uk" },
+    ],
+  },
+  { id: "chat", label: "Chat", href: "https://chat.mathclass.uk", logo: "/images/network/chat.svg" },
+  {
+    id: "proxy",
+    label: "Web proxy",
+    href: "https://browse.benlaunches.icu",
+    logo: "/images/network/proxy.svg",
+    menu: [
+      { label: "browse.benlaunches.icu", href: "https://browse.benlaunches.icu", note: "v1 proxy" },
+      { label: "studyorbit.benlaunches.icu", href: "https://studyorbit.benlaunches.icu", note: "v2 proxy" },
+      { label: "browse.mathclass.uk", href: "https://browse.mathclass.uk", note: "v1 proxy" },
+    ],
+  },
+  { id: "chatgpt", label: "ChatGPT", href: "https://chatgpt.benlaunches.icu", logo: "/images/network/chatgpt.svg" },
+];
+
+// One circle in the row. A site with mirrors opens its list on click; a
+// single-address site is a plain link.
+function NetworkSiteButton({ site }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const buttonRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event) => {
+      if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const logo = <img src={site.logo} alt="" aria-hidden="true" draggable={false} />;
+
+  if (!site.menu) {
+    return (
+      <a className="site-btn" href={site.href} target="_blank" rel="noreferrer" aria-label={site.label} title={site.label}>
+        {logo}
+      </a>
+    );
+  }
+
+  return (
+    <div className="site-wrap" ref={rootRef}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={`site-btn${site.current ? " is-current" : ""}`}
+        onClick={() => setOpen((value) => !value)}
+        aria-label={`${site.label} sites`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={`${site.label} sites`}
+      >
+        {logo}
+      </button>
+      {open ? (
+        <div className="site-menu" role="menu" aria-label={`${site.label} sites`}>
+          <p className="site-menu-title">{site.label}</p>
+          {site.menu.map((item) => (
+            <a
+              key={item.href}
+              role="menuitem"
+              href={item.href}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setOpen(false)}
+            >
+              <span>{item.label}</span>
+              {item.note ? <small>{item.note}</small> : null}
+            </a>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 export default function TopBar({
   wide,
   query,
@@ -30,31 +137,7 @@ export default function TopBar({
   watchCount = 0,
   onSettings,
 }) {
-  const [brandOpen, setBrandOpen] = useState(false);
-  const brandRef = useRef(null);
-  const brandButtonRef = useRef(null);
-
   usePanicShortcut();
-
-  useEffect(() => {
-    if (!brandOpen) return undefined;
-    const onPointerDown = (event) => {
-      if (brandRef.current && !brandRef.current.contains(event.target)) {
-        setBrandOpen(false);
-      }
-    };
-    const onKeyDown = (event) => {
-      if (event.key !== "Escape") return;
-      setBrandOpen(false);
-      brandButtonRef.current?.focus();
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [brandOpen]);
 
   const handleKeyDown = (event) => {
     if (event.key !== "Escape") return;
@@ -68,56 +151,11 @@ export default function TopBar({
 
   return (
     <header className="topbar solid-panel">
-      <div className="topbar-brand" ref={brandRef}>
-        <button
-          type="button"
-          ref={brandButtonRef}
-          className={`brand-pill${brandOpen ? " is-open" : ""}`}
-          aria-expanded={brandOpen}
-          aria-haspopup="menu"
-          aria-controls="brand-menu"
-          title="Switch between unblocked movies and games"
-          onClick={() => setBrandOpen((open) => !open)}
-        >
-          <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name">math_class<span className="brand-net"><span className="brand-sep">:</span>network</span></span>
-          <ChevronDownLine className="brand-chev" />
-        </button>
-
-        {brandOpen ? (
-          <div id="brand-menu" className="brand-menu solid-panel" role="menu" aria-label="math_class network">
-            <a
-              className="brand-menu-item is-current"
-              href="/"
-              role="menuitem"
-              aria-current="page"
-              onClick={(event) => {
-                event.preventDefault();
-                setBrandOpen(false);
-                onHome?.();
-              }}
-            >
-              <span className="brand-menu-icon"><FilmIcon /></span>
-              <span>
-                <strong>Unblocked movies</strong>
-              </span>
-            </a>
-            <a
-              className="brand-menu-item"
-              href={GAMES_URL}
-              role="menuitem"
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => setBrandOpen(false)}
-            >
-              <span className="brand-menu-icon"><GamepadIcon /></span>
-              <span>
-                <strong>Unblocked games</strong>
-              </span>
-            </a>
-          </div>
-        ) : null}
-      </div>
+      <nav className="topbar-sites" aria-label="math_class:network">
+        {NETWORK_SITES.map((site) => (
+          <NetworkSiteButton key={site.id} site={site} />
+        ))}
+      </nav>
 
       {wide ? (
         <form
@@ -182,12 +220,11 @@ export default function TopBar({
           <button
             type="button"
             className="icon-btn"
-            aria-label={`Watchlist, ${watchCount} saved`}
+            aria-label="Watchlist"
             title="Watchlist"
             onClick={onWatchlist}
           >
             <BookmarkLineIcon />
-            {watchCount > 0 ? <span className="icon-badge">{watchCount > 99 ? "99+" : watchCount}</span> : null}
           </button>
         ) : null}
         <button type="button" className="icon-btn" aria-label="Settings" title="Settings" onClick={onSettings}>

@@ -74,9 +74,6 @@ export default function Hero({
         </div>
       ) : (
         <div className="billboard-body" key={meta?.id || "hero"}>
-          <p className="hero-eyebrow">
-            <span className="hero-kind">{meta?.type === "series" ? "Series" : "Film"}</span>
-          </p>
 
           <h1 id="hero-title">{meta?.name || "Catalog unavailable"}</h1>
 

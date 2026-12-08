@@ -8,7 +8,6 @@ function Group({ title, items, onOpen, onToggleSave, progressFor }) {
     <section className="watchlist-group">
       <div className="watchlist-group-head">
         <h2>{title}</h2>
-        <span className="watchlist-count">{items.length}</span>
       </div>
       <div className="watchlist-grid">
         {items.map((meta) => (
