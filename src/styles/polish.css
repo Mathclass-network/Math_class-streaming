@@ -13,6 +13,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--nav-h) + 16px);
+  /* Nothing may drag the page sideways; wide rows scroll inside themselves. */
+  overflow-x: clip;
 }
 
 body {
@@ -459,6 +461,86 @@ button {
   }
   .nav-share-btn {
     display: none;
+  }
+}
+
+/* Stability -------------------------------------------------------------- */
+
+/* Reserve the scrollbar gutter so a view that grows or shrinks (opening the
+   player, a longer search) never shifts the page sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Media never pushes a column wider than its row. */
+img,
+iframe,
+video {
+  max-width: 100%;
+}
+
+/* A poster keeps its box while the art loads, so the shelf cannot jump. */
+.tile-art {
+  background-color: var(--panel-2, #252525);
+}
+
+/* Micro motion ----------------------------------------------------------- */
+
+/* Small presses: the whole chrome answers a tap without moving the page. */
+.segmented button,
+.chip,
+.row-clear,
+.mobile-tab,
+.side-item,
+.brand-menu-item,
+.topbar-search-clear {
+  transition-property: background, color, border-color, box-shadow, transform,
+    opacity;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease);
+}
+
+.segmented button:active,
+.chip:active,
+.mobile-tab:active,
+.brand-menu-item:active,
+.topbar-search-clear:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .tile-play svg {
+    transition: transform 220ms var(--ease);
+  }
+  .tile:hover .tile-play svg {
+    transform: scale(1.12);
+  }
+
+  /* A row lifts its hairline when the pointer is over it. */
+  .row {
+    transition: border-color 220ms var(--ease);
+  }
+  .row:hover {
+    border-color: rgba(255, 255, 255, 0.14) !important;
+  }
+
+  .shelf-head h2 {
+    transition: color 180ms var(--ease);
+  }
+}
+
+/* The mobile tab bar settles in once, instead of appearing with the page. */
+.mobile-tabs {
+  animation: tabsSettle 280ms var(--ease) both;
+}
+@keyframes tabsSettle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

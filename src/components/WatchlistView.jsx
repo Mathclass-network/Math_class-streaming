@@ -1,4 +1,3 @@
-import AdBreak from "./AdBreak.jsx";
 import { BookmarkIcon } from "./Icons.jsx";
 import Tile from "./Tile.jsx";
 
@@ -76,7 +75,6 @@ export default function WatchlistView({
         </div>
       )}
 
-      <AdBreak />
     </main>
   );
 }

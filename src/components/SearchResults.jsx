@@ -1,4 +1,3 @@
-import AdBreak from "./AdBreak.jsx";
 import PeopleRow from "./PeopleRow.jsx";
 import Shelf from "./Shelf.jsx";
 
@@ -123,7 +122,6 @@ export default function SearchResults({
             index={2}
           />
 
-          <AdBreak />
         </>
       ) : null}
     </Wrapper>

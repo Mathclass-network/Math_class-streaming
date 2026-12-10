@@ -7,9 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import AdBreak from "./components/AdBreak.jsx";
-import AdGate from "./components/AdGate.jsx";
-import AdNet from "./components/AdNet.jsx";
 import TopBar from "./components/TopBar.jsx";
 import SideNav, { MobileTabs } from "./components/SideNav.jsx";
 import GenreView from "./components/GenreView.jsx";
@@ -23,7 +20,6 @@ import Shelf from "./components/Shelf.jsx";
 import TopTen from "./components/TopTen.jsx";
 import WatchlistView from "./components/WatchlistView.jsx";
 import { BookmarkIcon } from "./components/Icons.jsx";
-import { openAdTab, shouldOpenAdTab } from "./lib/adclicks.js";
 import { catalog } from "./lib/catalog.js";
 import { CHAT_URL, GAMES_URL, HERO, ROWS, SITE_TITLE } from "./lib/constants.js";
 import { relativeTime } from "./lib/format.js";
@@ -230,24 +226,11 @@ export default function App() {
     window.scrollTo(0, 0);
   }, []);
 
-  // Every click on a show opens the ad first (with the BidVertiser banner);
-  // continuing plays it. Every second click also opens the sponsor's smart
-  // link in a new tab. The call has to stay
-  // inside the click handler or the browser blocks the tab.
-  const openPlayer = useCallback((meta, autoplay = true) => {
-    if (!meta) return;
-    if (shouldOpenAdTab()) openAdTab();
-    setGate({ meta, autoplay });
-  }, []);
-
-  const continueToVideo = useCallback(() => {
-    if (!gate) return;
-    const pending = gate;
-    setGate(null);
-    playNow(pending.meta, pending.autoplay);
-  }, [gate, playNow]);
-
-  const dismissGate = useCallback(() => setGate(null), []);
+  // A click opens the player at once: no intermission, no extra tab.
+  const openPlayer = useCallback(
+    (meta, autoplay = true) => playNow(meta, autoplay),
+    [playNow]
+  );
 
   const closePlayer = useCallback(() => {
     setPlayer(null);
@@ -459,12 +442,9 @@ export default function App() {
     [leaveTitle, player, runSearch]
   );
 
-  // "Surprise me": a random popular title, through the same ad gate as any
-  // other click. The ad-tab check runs before the await so the browser still
-  // treats it as part of the click.
+  // "Surprise me": a random popular title, opened like any other click.
   const surprise = useCallback(async () => {
     if (surprising) return;
-    if (shouldOpenAdTab()) openAdTab();
     setSurprising(true);
     const type = filter === "series" ? "series" : filter === "movie" ? "movie" : Math.random() < 0.6 ? "movie" : "series";
     const def = genre
@@ -475,7 +455,7 @@ export default function App() {
       const metas = (data?.metas || []).filter((meta) => meta?.id && meta?.name);
       if (metas.length) {
         const pick = metas[Math.floor(Math.random() * Math.min(metas.length, 60))];
-        setGate({ meta: pick, autoplay: true });
+        playNow(pick, true);
       } else {
         notify("Could not pick a title just now. Try again in a moment.");
       }
@@ -484,7 +464,7 @@ export default function App() {
     } finally {
       setSurprising(false);
     }
-  }, [filter, genre, notify, surprising]);
+  }, [filter, genre, notify, playNow, surprising]);
 
   const openGenre = useCallback(
     (id) => {
@@ -794,7 +774,6 @@ export default function App() {
               />
             ) : null}
 
-            {filter === "all" ? <AdBreak /> : null}
 
             {filter === "all" && recent.length > 0 ? (
               <div id="recent-row" className="anchor-row">
@@ -828,16 +807,11 @@ export default function App() {
                   progressFor={progressFor}
                   index={index + (filter === "all" ? 2 : 1)}
                 />
-                {(index + 1) % 2 === 0 ? <AdBreak /> : null}
               </Fragment>
             ))}
-
-            <AdBreak />
           </div>
         </main>
       )}
-
-      <AdNet />
 
       <WordmarkFooter
         name="math_class:network"
@@ -880,14 +854,6 @@ export default function App() {
           />
         ) : null}
       </Portal>
-
-      {gate ? (
-        <AdGate
-          meta={gate.meta}
-          onContinue={continueToVideo}
-          onDismiss={dismissGate}
-        />
-      ) : null}
 
       {toast ? (
         <div className="app-toast" role="status">

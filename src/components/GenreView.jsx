@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { catalog } from "../lib/catalog.js";
 import { genreById } from "../lib/genres.js";
-import AdBreak from "./AdBreak.jsx";
 import Tile from "./Tile.jsx";
 
 const STEP = 24;
@@ -149,7 +148,6 @@ export default function GenreView({ genre, onOpen, isSaved, onToggleSave, progre
               </button>
             </div>
           ) : null}
-          <AdBreak />
         </>
       ) : null}
     </main>
