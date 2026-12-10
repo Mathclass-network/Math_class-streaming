@@ -10,13 +10,12 @@ import "./styles/editorial.css";
 import "./styles/polish.css";
 import "./styles/footer.css";
 import "./styles/refine.css";
-import "./styles/ads.css";
-import "./styles/adnet.css";
 import "./styles/search.css";
 import "./styles/nav.css";
 import "./styles/glass.css";
 import "./styles/browse-glass.css";
 import "./styles/theme.css";
+import "./styles/player-theme.css";
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
